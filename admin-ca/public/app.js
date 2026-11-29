@@ -804,15 +804,45 @@
   }
 
   /* ================= PESANAN ================= */
+  /* ---- Pesanan Kisi-kisi: satu tempat dengan pesanan lain (bukan menu terpisah) ---- */
+  const KST = { menunggu_bayar: ["Menunggu bayar", "warn"], menunggu_konfirmasi: ["Menunggu konfirmasi", "warn"], lunas: ["Lunas", "ok"], terkirim: ["Selesai", "ok"], dibatalkan: ["Dibatalkan", "bad"] };
+  async function kisiOrders() { try { return (await api("/ms/admin/kisi")).pesanan || []; } catch { return []; } }
+  const kisiTable = items => items.length ? `<table class="t"><thead><tr><th>ID Pesanan</th><th>Mata kuliah</th><th>WhatsApp</th><th>Bukti bayar</th><th class="num">Total</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${items.map(o => {
+    const st = KST[o.status] || [o.status, "mute"], open = o.status === "menunggu_bayar" || o.status === "menunggu_konfirmasi";
+    const bukti = o.ada_bukti ? `<a href="/ms/admin/kisi/pesanan/${esc(o.id)}/bukti" target="_blank" rel="noopener"><img src="/ms/admin/kisi/pesanan/${esc(o.id)}/bukti" alt="Bukti bayar ${esc(o.id)}" width="56" height="56" loading="lazy" style="object-fit:cover;border-radius:8px"></a><div class="small muted">${dt(o.proof_at)}</div>` : '<span class="muted small">Belum ada</span>';
+    let act = "";
+    if (open) act = (o.ada_bukti ? `<button class="btn sm ok" data-kp="konfirmasi" data-id="${esc(o.id)}" data-total="${o.total}">Konfirmasi</button><button class="btn sm" data-kp="tolak" data-id="${esc(o.id)}">Tolak bukti</button>` : '<span class="muted small">Tunggu bukti bayar</span>') + `<button class="btn sm bad" data-kp="batal" data-id="${esc(o.id)}">Batalkan</button>`;
+    else if (o.status === "lunas") act = `<button class="btn sm" data-kp="terkirim" data-id="${esc(o.id)}">Tandai terkirim</button><div class="small muted">${o.file_name ? "Pelanggan bisa unduh sendiri" : "File dikirim manual lewat WhatsApp"}</div>`;
+    return `<tr><td class="mono">${esc(o.id)}<div class="small muted">${dt(o.created_at)}</div></td><td><b>${esc(o.mk_nama || "(MK tidak ditemukan)")}</b><div class="small muted">${esc(o.mk_kode || "")}</div></td><td>${esc(o.wa)}</td><td>${bukti}</td><td class="num"><b>${rp(o.total)}</b>${o.voucher_code ? `<div class="small muted">voucher ${esc(o.voucher_code)}</div>` : ""}</td><td>${badge(st[0], st[1])}${o.reject_note && o.status === "menunggu_bayar" ? `<div class="small muted">Ditolak: ${esc(o.reject_note)}</div>` : ""}</td><td><div class="bar">${act}</div></td></tr>`;
+  }).join("")}</tbody></table>` : '<div class="empty">Belum ada pesanan Kisi-kisi.</div>';
+  function bindKisi() {
+    $$("[data-kp]").forEach(b => b.onclick = async () => {
+      const a = b.dataset.kp, id = b.dataset.id; let body = {};
+      if (a === "konfirmasi" && !await confirmAct("Konfirmasi pembayaran?", `Foto bukti sudah dicek dan dana <b>${rp(b.dataset.total)}</b> untuk ${esc(id)} terlihat di mutasi? Pelanggan otomatis dikabari lewat WhatsApp.`, "Ya, konfirmasi", "ok")) return;
+      if (a === "batal" && !await confirmAct("Batalkan pesanan?", `Pesanan ${esc(id)} dibatalkan dan pelanggan dikabari lewat WhatsApp.`, "Batalkan", "bad")) return;
+      if (a === "tolak") { const why = await dialog({ title: "Tolak bukti " + id, input: { label: "Alasan (dikirim ke pelanggan)", textarea: true, required: true, min: 5, minMsg: "Tulis alasan minimal 5 huruf.", max: 200 }, ok: "Tolak", okClass: "bad" }); if (!why) return; body = { note: why }; }
+      busy(b, async () => { try { await api(`/ms/admin/kisi/pesanan/${encodeURIComponent(id)}/${a}`, { json: body }); toast(a === "konfirmasi" ? "Dikonfirmasi, pelanggan dikabari via WhatsApp" : "Selesai"); } catch (e) { fail(e); } route(); refreshCounts(); });
+    });
+  }
   async function pOrders() {
     const q = params(), group = q.get("group") || "semua", page = Number(q.get("page")) || 1;
+    if (group === "kisi") {
+      const ks = await kisiOrders(), nb = ks.filter(x => x.status === "menunggu_konfirmasi" || x.status === "menunggu_bayar").length;
+      setPage("Pesanan Kisi-kisi", "Pesanan kisi-kisi dari pelanggan, lengkap dengan foto bukti bayar", `
+        <nav class="chips" aria-label="Filter pesanan"><a href="#/orders?group=semua">Pesanan layanan</a><a href="#/orders?group=kisi" class="on">Kisi-kisi <span class="n">${num(ks.length)}</span></a></nav>
+        <div class="notice info">Konfirmasi hanya setelah foto bukti dicek dan nominal terlihat di mutasi. Setelah dikonfirmasi, pelanggan otomatis dikabari lewat WhatsApp. ${nb} pesanan belum selesai.</div>
+        <div class="card"><div class="tbl-wrap">${kisiTable(ks)}</div></div>`);
+      bindKisi(); return;
+    }
     const qs = new URLSearchParams({ group, q: q.get("q") || "", kind: q.get("kind") || "", from: q.get("from") || "", to: q.get("to") || "", page, size: 25 });
     const d = await api("/ms/admin/ca/orders?" + qs);
     ORDER_COUNTS = d.counts;
     let unordered = []; if (group === "semua" && page === 1 && allowed(OWN)) { try { unordered = (await api(DOKP)).items.filter(x => !x.orderId); } catch { /* bukan pemilik */ } }
     const pages = Math.max(1, Math.ceil(d.total / d.size)), cur = Object.fromEntries(q);
+    const ksAll = group === "semua" && page === 1 ? await kisiOrders() : [], ksOpen = ksAll.filter(x => x.status === "menunggu_konfirmasi" || x.status === "menunggu_bayar" || x.status === "lunas");
     setPage("Pesanan Layanan", "Kelola dan verifikasi pesanan dari pelanggan", `
-      <nav class="chips" aria-label="Filter status pesanan">${Object.entries(d.groups).map(([k, l]) => `<a href="#/orders?group=${k}" class="${group === k ? "on" : ""}">${esc(k === "semua" ? "Semua" : l)} <span class="n">${num(d.counts[k])}</span></a>`).join("")}</nav>
+      <nav class="chips" aria-label="Filter status pesanan">${Object.entries(d.groups).map(([k, l]) => `<a href="#/orders?group=${k}" class="${group === k ? "on" : ""}">${esc(k === "semua" ? "Semua" : l)} <span class="n">${num(d.counts[k])}</span></a>`).join("")}<a href="#/orders?group=kisi">Kisi-kisi <span class="n">${num(ksAll.length)}</span></a></nav>
+      ${ksOpen.length ? `<div class="card"><div class="hd"><h2>Pesanan Kisi-kisi yang perlu ditangani (${ksOpen.length})</h2><a class="small" href="#/orders?group=kisi">Lihat semua →</a></div><div class="tbl-wrap">${kisiTable(ksOpen.slice(0, 10))}</div></div>` : ""}
       <div class="card"><div class="hd"><form class="bar" id="of" style="flex:1">
         <input class="in grow" type="search" name="q" placeholder="Cari nama, ID pesanan, nomor WA, judul, atau layanan…" value="${esc(q.get("q") || "")}">
         <select class="in" name="kind" style="width:auto"><option value="">Semua jenis</option><option value="layanan" ${q.get("kind") === "layanan" ? "selected" : ""}>Tugas/Diskusi/Metopen/Revisi</option><option value="parafrase" ${q.get("kind") === "parafrase" ? "selected" : ""}>Cek & Parafrase</option><option value="audit" ${q.get("kind") === "audit" ? "selected" : ""}>Audit Dokumen</option></select>
@@ -823,7 +853,7 @@
       ${unordered.length ? `<div class="card"><div class="hd"><h2>File sudah diunggah, belum dipesan (${unordered.length})</h2><span class="small muted">Satu tempat dengan pesanan. Buka semua file per mahasiswa di tab Cek &amp; Parafrase.</span></div><div class="tbl-wrap"><table class="t"><thead><tr><th>Mahasiswa</th><th>File</th><th>Diunggah</th><th></th></tr></thead><tbody>${unordered.slice(0, 15).map(x => `<tr><td><b>${esc(x.studentName || "Nama belum terbaca")}</b><div class="small muted">NIM ${esc(x.nim || "–")}</div></td><td>${esc(x.title || x.name)}</td><td class="small muted">${dd(x.createdAt)}</td><td><a class="btn sm" href="#/dokumen?s=${encodeURIComponent(x.studentKey || "-")}">Buka file</a></td></tr>`).join("")}</tbody></table></div></div>` : ""}`);
     $("#of").onsubmit = e => { e.preventDefault(); const f = e.target; go("orders", { group, q: f.q.value.trim(), kind: f.kind.value, from: f.from.value, to: f.to.value }); };
     $("#pv").onclick = () => go("orders", { ...cur, page: page - 1 }); $("#nx").onclick = () => go("orders", { ...cur, page: page + 1 });
-    bindRows(); refreshCounts();
+    bindRows(); bindKisi(); refreshCounts();
   }
   const waLink = (wa, id) => `https://wa.me/${encodeURIComponent(wa)}?text=${encodeURIComponent(`Halo, kami dari Catatan Akademik terkait pesanan ${id}.`)}`;
   async function pOrder(id) {
@@ -864,13 +894,14 @@
     $("#nf").onsubmit = async e => { e.preventDefault(); const t = $("#nt").value.trim(); if (!t) return; try { await api(`/ms/admin/ca/orders/${encodeURIComponent(o.id)}/notes`, { json: { text: t } }); re(); } catch (err) { fail(err); } };
   }
   async function pPayments() {
-    const d = await api("/ms/admin/ca/payments");
+    const d = await api("/ms/admin/ca/payments"), ksw = (await kisiOrders()).filter(x => x.status === "menunggu_konfirmasi" || x.status === "menunggu_bayar");
     setPage("Konfirmasi Pembayaran", "Antrean bukti bayar yang menunggu dicek", `
       <div class="notice info">Konfirmasi hanya setelah nominal (termasuk kode unik) terlihat di mutasi QRIS atau rekening. Bukti unggahan pelanggan saja belum berarti dana masuk.</div>
       <div class="card"><div class="hd"><h2>Menunggu konfirmasi</h2><span class="muted small">${d.items.length} pesanan</span></div><div class="tbl-wrap">${d.items.length ? `<table class="t"><thead><tr><th>ID Pesanan</th><th>Layanan</th><th class="num">Nominal</th><th>Waktu bukti</th><th>Metode</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${d.items.map(o => `<tr><td class="mono"><a href="#/orders/${esc(o.id)}">${esc(o.id)}</a></td><td>${esc(o.service)}</td><td class="num"><b>${rp(o.total)}</b><div class="faint small">kode unik ${num(o.uniqueCode)}</div></td><td class="small">${dt(o.proofAt)}</td><td class="small">${esc(o.method)}</td><td>${badge(o.statusLabel, o.tone)}</td>
         <td><div class="bar"><button class="btn sm" data-proof="${esc(o.id)}" data-total="${o.total}">Lihat bukti</button><button class="btn sm ok" data-ok="${esc(o.id)}" data-total="${o.total}">Konfirmasi</button><button class="btn sm bad" data-no="${esc(o.id)}">Tolak</button></div></td></tr>`).join("")}</tbody></table>` : '<div class="empty">Tidak ada pembayaran yang menunggu. 🎉</div>'}</div></div>
+      <div class="card"><div class="hd"><h2>Kisi-kisi menunggu konfirmasi</h2><span class="muted small">${ksw.length} pesanan</span></div><div class="tbl-wrap">${kisiTable(ksw)}</div></div>
       <div class="card"><div class="hd"><h2>Baru dikonfirmasi</h2></div><div class="tbl-wrap">${d.recent.length ? `<table class="t"><thead><tr><th>ID</th><th>Layanan</th><th class="num">Total</th><th>Dikonfirmasi</th><th>Oleh</th></tr></thead><tbody>${d.recent.map(o => `<tr class="click" data-href="#/orders/${esc(o.id)}"><td class="mono">${esc(o.id)}</td><td>${esc(o.service)}</td><td class="num">${rp(o.total)}</td><td class="small">${dt(o.confirmedAt)}</td><td class="small">${esc(o.confirmedBy)}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">Belum ada.</div>'}</div></div>`);
-    bindRows();
+    bindRows(); bindKisi();
     $$("[data-proof]").forEach(b => b.onclick = () => dialog({ title: "Bukti bayar " + b.dataset.proof, ok: "", cancel: "Tutup", body: `<img src="/ms/admin/parafrase/orders/${encodeURIComponent(b.dataset.proof)}/proof" alt="Bukti bayar" style="max-width:100%;border-radius:10px"><p class="small muted">Nominal yang harus masuk: <b>${rp(b.dataset.total)}</b></p>` }));
     $$("[data-ok]").forEach(b => b.onclick = async () => { if (!await confirmAct("Konfirmasi pembayaran?", `Dana <b>${rp(b.dataset.total)}</b> untuk ${esc(b.dataset.ok)} sudah terlihat di mutasi?`, "Ya, dana sudah masuk", "ok")) return; busy(b, async () => { try { await api(`/ms/admin/parafrase/orders/${encodeURIComponent(b.dataset.ok)}/confirm`, { json: {} }); toast("Dikonfirmasi: " + b.dataset.ok); } catch (e) { fail(e); } route(); refreshCounts(); }); });
     $$("[data-no]").forEach(b => b.onclick = async () => { const why = await dialog({ title: "Tolak bukti " + b.dataset.no, input: { label: "Alasan (dikirim ke pelanggan)", textarea: true, required: true, min: 5, minMsg: "Tulis alasan minimal 5 huruf.", max: 200 }, ok: "Tolak", okClass: "bad" }); if (!why) return; try { await api(`/ms/admin/parafrase/orders/${encodeURIComponent(b.dataset.no)}/reject`, { json: { reason: why } }); toast("Bukti ditolak"); route(); refreshCounts(); } catch (e) { fail(e); } });
@@ -898,7 +929,7 @@
     $("#rg").onchange = e => go("traffic", { days: e.target.value });
   }
   function pEmbed(which) {
-    if (which === "kisi") return setPage("Kisi-kisi", "Mata kuliah, 5 soal latihan, voucher, klaim bukti bagikan, pesanan QRIS, dan kirim file ke WhatsApp.", `<iframe class="embed" title="Kisi-kisi" src="/admin/kisi?embed=1"></iframe>`);
+    if (which === "kisi") return setPage("Kisi-kisi", "Mata kuliah, 5 soal latihan, voucher, dan klaim bukti bagikan. Pesanan Kisi-kisi ada di menu Pesanan.", `<iframe class="embed" title="Kisi-kisi" src="/admin/kisi?embed=1"></iframe>`);
     const t = which === "parafrase" ? ["Antrean Cek & Parafrase", "Antrean, Word berwarna, cek ulang, kirim hasil, QRIS, gambar situs, dan pesan WhatsApp. Pembayaran dikonfirmasi di menu Konfirmasi Pembayaran.", "/admin/parafrase?embed=1"] : ["Kirim Hasil Layanan", "Tugas, Diskusi, Metopen, dan Revisi yang sudah dibayar", "/admin/layanan?embed=1"];
     setPage(t[0], t[1], `<iframe class="embed" title="${esc(t[0])}" src="${t[2]}"></iframe>`);
   }
