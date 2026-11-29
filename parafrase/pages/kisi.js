@@ -94,7 +94,7 @@
 
     /* klaim voucher */
     if ($("ksklaim")) $("ksklaim").addEventListener("click", function () {
-      var m = modal('<h3>Klaim voucher 60%</h3><ol class="ks-steps"><li>Bagikan link halaman ini ke 5 grup berbeda.</li><li>Screenshot tiap grup: nama grup dan link harus terlihat.</li><li>Unggah 5 screenshot di bawah.</li><li>Admin cek. Kalau valid, kode dikirim ke WhatsApp-mu.</li></ol>'
+      var m = modal('<h3>Klaim voucher 50%</h3><ol class="ks-steps"><li>Bagikan link halaman ini ke 5 grup berbeda.</li><li>Screenshot tiap grup: nama grup dan link harus terlihat.</li><li>Unggah 5 screenshot di bawah.</li><li>Admin cek. Kalau valid, kode dikirim ke WhatsApp-mu.</li></ol>'
         + '<div style="font-size:13px;margin-top:10px;color:var(--muted)">Link yang dibagikan: <b style="color:var(--text);word-break:break-all">' + esc(link.replace(/^https?:\/\//, "")) + '</b></div>'
         + '<div class="ks-shots" id="kssh">' + [0, 1, 2, 3, 4].map(function (i) { return '<label><input type="file" accept="image/jpeg,image/png,image/webp"><span>Grup ' + (i + 1) + "</span></label>"; }).join("") + '</div>'
         + '<input type="tel" id="kskw" placeholder="Nomor WhatsApp, 08xxxxxxxxxx" inputmode="numeric"><button class="ks-btn" id="kskb" type="button">Kirim bukti</button><div class="ks-msg" id="kskm"></div><button class="ks-btn ghost sm" id="kstutup" type="button">Tutup</button>');

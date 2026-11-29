@@ -9,7 +9,7 @@ const crypto = require("crypto");
 const multer = require("multer");
 const sharp = require("sharp");
 
-const MAX_SHOT = 5 * 1048576, MAX_FILE = 25 * 1048576, KLAIM_GRUP = 5, KLAIM_PCT = 60, VOUCHER_HARI = 14, EXPIRE_MS = 10 * 60e3; // pesanan yang belum dibayar batal otomatis setelah 10 menit
+const MAX_SHOT = 5 * 1048576, MAX_FILE = 25 * 1048576, KLAIM_GRUP = 5, KLAIM_PCT = 50, VOUCHER_HARI = 14, EXPIRE_MS = 10 * 60e3; // pesanan yang belum dibayar batal otomatis setelah 10 menit
 const ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // tanpa O, I, 0, 1 agar tidak salah baca
 const SHOT_OK = { jpg: b => b[0] === 0xff && b[1] === 0xd8, jpeg: b => b[0] === 0xff && b[1] === 0xd8, png: b => b.slice(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])), webp: b => b.slice(0, 4).toString() === "RIFF" && b.slice(8, 12).toString() === "WEBP" };
 const FILE_OK = { pdf: b => b.slice(0, 4).toString() === "%PDF", docx: b => b.slice(0, 2).toString() === "PK", zip: b => b.slice(0, 2).toString() === "PK", png: SHOT_OK.png, jpg: SHOT_OK.jpg, jpeg: SHOT_OK.jpg };
@@ -189,7 +189,7 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
   /* Klaim tanpa foto tidak diterima lagi. */
   app.post("/ms/kisi/pesanan/:token/bayar", json, (req, res) => { if (!guardPost(req, res)) return; res.status(410).json({ error: "Unggah foto bukti bayar untuk melanjutkan." }); });
 
-  /* Klaim voucher 60%: 5 screenshot bukti bagikan ke 5 grup. Satu nomor satu klaim aktif per MK; gambar yang sama tidak boleh dipakai ulang. */
+  /* Klaim voucher 50%: 5 screenshot bukti bagikan ke 5 grup. Satu nomor satu klaim aktif per MK; gambar yang sama tidak boleh dipakai ulang. */
   const upShots = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_SHOT, files: KLAIM_GRUP, fields: 6 } }).array("shots", KLAIM_GRUP);
   app.post("/ms/kisi/klaim", (req, res) => {
     if (!guardPost(req, res)) return;
