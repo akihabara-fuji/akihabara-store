@@ -9,7 +9,7 @@ const crypto = require("crypto");
 const multer = require("multer");
 const sharp = require("sharp");
 
-const MAX_SHOT = 5 * 1048576, MAX_FILE = 25 * 1048576, KLAIM_GRUP = 10, KLAIM_PCT = 50, VOUCHER_HARI = 14, EXPIRE_MS = 10 * 60e3; // pesanan yang belum dibayar batal otomatis setelah 10 menit
+const MAX_SHOT = 5 * 1048576, MAX_FILE = 25 * 1048576, KLAIM_GRUP = 10, KLAIM_PCT = 50, VOUCHER_HARI = 14, EXPIRE_MS = 3 * 3600e3, REVIVE_MS = 7 * 86400e3; // belum dibayar dan belum ada bukti: batal otomatis setelah 3 jam. Yang sudah batal masih bisa dihidupkan lagi lewat unggah bukti sampai 7 hari
 const ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // tanpa O, I, 0, 1 agar tidak salah baca
 const SHOT_OK = { jpg: b => b[0] === 0xff && b[1] === 0xd8, jpeg: b => b[0] === 0xff && b[1] === 0xd8, png: b => b.slice(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])), webp: b => b.slice(0, 4).toString() === "RIFF" && b.slice(8, 12).toString() === "WEBP" };
 const FILE_OK = { pdf: b => b.slice(0, 4).toString() === "%PDF", docx: b => b.slice(0, 2).toString() === "PK", zip: b => b.slice(0, 2).toString() === "PK", png: SHOT_OK.png, jpg: SHOT_OK.jpg, jpeg: SHOT_OK.jpg };
@@ -86,7 +86,7 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
     for (const r of rows) {
       release(r, "dibatalkan");
       const mk = { nama: namaItems(db.prepare("SELECT * FROM kisi_pesanan WHERE id=?").get(r.id) || { id: r.id }) };
-      notif("kedaluwarsa", r, r.wa, `Halo, pesanan ${r.id} (Kisi-kisi ${mk.nama || ""}) dibatalkan otomatis karena belum dibayar dalam 10 menit. Kalau masih butuh, buat pesanan baru di ${siteUrl()}/kisi-kisi. Sudah terlanjur bayar? Hubungi admin dengan menyebut ID pesanan.${foot()}`, now);
+      notif("kedaluwarsa", r, r.wa, `Halo, pesanan ${r.id} (Kisi-kisi ${mk.nama || ""}) dibatalkan otomatis karena belum dibayar dalam 3 jam. Kalau masih butuh, buat pesanan baru di ${siteUrl()}/kisi-kisi. Sudah terlanjur bayar? Hubungi admin dengan menyebut ID pesanan.${foot()}`, now);
     }
     return rows.length;
   }
@@ -159,7 +159,7 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
     } catch (e) { fail(res, e); }
   });
 
-  const pubOrder = (o, items, cfg) => ({ id: o.id, status: o.status, wa: "•••" + o.wa.slice(-4), mk: { kode: items[0].kode, nama: items.length > 1 ? items.length + " mata kuliah" : items[0].nama, slug: items[0].slug }, items: items.map(m => ({ kode: m.kode, nama: m.nama, slug: m.slug, harga: m.i_harga, ada_file: !!m.file_path, file: m.file_name || null })), harga: o.harga, potongan: o.potongan, kode_unik: o.unique_code, total: o.total, voucher: o.voucher_code || null, hasQris: !!cfg.qris_image_path, ada_file: items.every(m => !!m.file_path), admin_wa: String(cfg.admin_wa_number || "").replace(/\D/g, "").replace(/^0/, "62") || ADMIN_DEF, merchant: cfg.qris_merchant_name, dibuat: o.created_at, batas: o.status === "menunggu_bayar" && !o.proof_path ? o.created_at + EXPIRE_MS : null, ada_bukti: !!o.proof_path, ditolak: o.status === "menunggu_bayar" && o.reject_note ? o.reject_note : null });
+  const pubOrder = (o, items, cfg) => ({ id: o.id, status: o.status, wa: "•••" + o.wa.slice(-4), mk: { kode: items[0].kode, nama: items.length > 1 ? items.length + " mata kuliah" : items[0].nama, slug: items[0].slug }, items: items.map(m => ({ kode: m.kode, nama: m.nama, slug: m.slug, harga: m.i_harga, ada_file: !!m.file_path, file: m.file_name || null })), harga: o.harga, potongan: o.potongan, kode_unik: o.unique_code, total: o.total, voucher: o.voucher_code || null, hasQris: !!cfg.qris_image_path, ada_file: items.every(m => !!m.file_path), admin_wa: String(cfg.admin_wa_number || "").replace(/\D/g, "").replace(/^0/, "62") || ADMIN_DEF, merchant: cfg.qris_merchant_name, dibuat: o.created_at, batas: o.status === "menunggu_bayar" && !o.proof_path ? o.created_at + EXPIRE_MS : null, ada_bukti: !!o.proof_path, bisa_bukti: o.status === "dibatalkan" && Date.now() - o.created_at < REVIVE_MS, ditolak: o.status === "menunggu_bayar" && o.reject_note ? o.reject_note : null });
   const orderOf = t => /^[\w-]{20,60}$/.test(t) ? db.prepare("SELECT * FROM kisi_pesanan WHERE token=?").get(t) : null;
   app.get("/ms/kisi/pesanan/:token", (req, res) => {
     res.set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }); try { expire(); } catch {}
@@ -189,7 +189,8 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
     try { expire(); } catch {}
     const o = /^[\w-]{20,60}$/.test(req.params.token) ? db.prepare("SELECT * FROM kisi_pesanan WHERE token=?").get(req.params.token) : null;
     if (!o) return res.status(404).json({ error: "Pesanan tidak ditemukan." });
-    if (!["menunggu_bayar", "menunggu_konfirmasi"].includes(o.status)) return res.status(409).json({ error: o.status === "dibatalkan" ? "Pesanan sudah dibatalkan karena lewat 10 menit. Sudah terlanjur bayar? Hubungi admin 085722227544." : "Pesanan ini tidak menerima bukti bayar lagi." });
+    const hidup = o.status === "dibatalkan" && Date.now() - o.created_at < REVIVE_MS;
+    if (!hidup && !["menunggu_bayar", "menunggu_konfirmasi"].includes(o.status)) return res.status(409).json({ error: o.status === "dibatalkan" ? "Pesanan sudah dibatalkan dan lewat 7 hari. Sudah terlanjur bayar? Hubungi admin 085722227544." : "Pesanan ini tidak menerima bukti bayar lagi." });
     if (limited("bukti:" + o.id, 8, Date.now())) return res.status(429).json({ error: "Terlalu banyak unggahan. Hubungi admin." });
     upBukti(req, res, async err => {
       if (err) return res.status(400).json({ error: err.code === "LIMIT_FILE_SIZE" ? "Foto terlalu besar. Maksimal 5 MB." : "Unggahan gagal." });
@@ -202,7 +203,8 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
         const dup = db.prepare("SELECT id FROM kisi_pesanan WHERE proof_hash=? AND id<>?").get(hash, o.id);
         if (dup) return res.status(409).json({ error: "Foto ini sudah dipakai di pesanan lain. Unggah bukti bayar untuk pesanan ini." });
         const cur = db.prepare("SELECT * FROM kisi_pesanan WHERE id=?").get(o.id);
-        if (!["menunggu_bayar", "menunggu_konfirmasi"].includes(cur.status)) return res.status(409).json({ error: "Status pesanan sudah berubah." });
+        if (!["menunggu_bayar", "menunggu_konfirmasi", "dibatalkan"].includes(cur.status)) return res.status(409).json({ error: "Status pesanan sudah berubah." });
+        if (cur.status === "dibatalkan" && cur.voucher_code) db.prepare("UPDATE kisi_voucher SET terpakai=terpakai+1 WHERE code=?").run(cur.voucher_code);
         const rel = `${o.id}-${crypto.randomBytes(4).toString("hex")}.jpg`, now = Date.now();
         await fsp.writeFile(priv("bukti", rel), out, { mode: 0o600 });
         if (cur.proof_path) fsp.unlink(priv("bukti", path.basename(cur.proof_path))).catch(() => {});
@@ -372,6 +374,12 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
         const alasan = String((req.body && req.body.note) || "").trim().slice(0, 200) || "foto belum jelas atau nominal tidak sesuai";
         db.prepare("UPDATE kisi_pesanan SET status='menunggu_bayar', reject_note=?, proof_at=NULL WHERE id=?").run(alasan, o.id);
         notif("bukti_ditolak", o, o.wa, `Halo, bukti bayar pesanan ${o.id} belum bisa kami verifikasi (${alasan}). Bayar tepat ${rpf(o.total)} lalu unggah ulang fotonya di: ${tautan(o)}${foot()}`, now);
+        return res.json({ ok: true });
+      }
+      if (aksi === "pulihkan") {
+        if (o.status !== "dibatalkan") throw bad(409, "Hanya pesanan yang dibatalkan yang bisa dipulihkan.");
+        db.transaction(() => { db.prepare("UPDATE kisi_pesanan SET status=?, created_at=? WHERE id=?").run(o.proof_path ? "menunggu_konfirmasi" : "menunggu_bayar", now, o.id); if (o.voucher_code) db.prepare("UPDATE kisi_voucher SET terpakai=terpakai+1 WHERE code=?").run(o.voucher_code); })();
+        notif("pulih", o, o.wa, `Halo, pesanan ${o.id} (Kisi-kisi ${namaItems(o)}) sudah diaktifkan lagi. ${o.proof_path ? "Bukti bayarmu sedang dicek admin." : "Silakan selesaikan pembayaran dan unggah bukti bayarnya di: " + tautan(o)}${foot()}`, now);
         return res.json({ ok: true });
       }
       if (aksi === "terkirim") { if (o.status !== "lunas") throw bad(409, "Konfirmasi pembayaran dulu."); db.prepare("UPDATE kisi_pesanan SET status='terkirim', sent_at=? WHERE id=?").run(now, o.id); return res.json({ ok: true }); }
