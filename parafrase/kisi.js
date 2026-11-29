@@ -332,10 +332,11 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
         if (!o.proof_path && !(req.body && req.body.manual === true)) throw bad(409, "Belum ada foto bukti bayar dari pelanggan. Minta pelanggan mengunggah bukti, atau konfirmasi manual setelah mutasi dicek.");
         if (!o.proof_path) console.log("[kisi] konfirmasi manual tanpa bukti:", o.id);
         db.prepare("UPDATE kisi_pesanan SET status='lunas', confirmed_at=?, reject_note=NULL WHERE id=?").run(now, o.id);
-        const mk = db.prepare("SELECT nama, file_path FROM kisi_mk WHERE id=?").get(o.mk_id);
+        const mk = db.prepare("SELECT nama, slug, file_path FROM kisi_mk WHERE id=?").get(o.mk_id);
         notif("konfirmasi", o, o.wa, mk.file_path
           ? `Halo, pembayaran pesanan ${o.id} (Kisi-kisi ${mk.nama}) sudah dikonfirmasi. File lengkap siap diunduh di: ${tautan(o)}${foot()}`
           : `Halo, pembayaran pesanan ${o.id} (Kisi-kisi ${mk.nama}) sudah dikonfirmasi. File lengkap dikirim admin lewat chat WhatsApp ini. Status: ${tautan(o)}${foot()}`, now);
+        notif("bonus_voucher", o, o.wa, `Terima kasih sudah order, Kak! 🙏\nSpesial buat kamu, dapatkan voucher potongan harga ${KLAIM_PCT}% untuk order berikutnya! Caranya gampang banget, cukup share info website kisi-kisi kami ke ${KLAIM_GRUP} grup WhatsApp berbeda, lalu unggah ${KLAIM_GRUP} screenshot buktinya di halaman ini: ${siteUrl()}/kisi-kisi/${mk.slug}\nDitunggu klaim vouchernya. Terima kasih banyak! ✨`, now + 1);
         return res.json({ ok: true, auto: !!mk.file_path, notif: !!notifier });
       }
       if (aksi === "tolak") {
