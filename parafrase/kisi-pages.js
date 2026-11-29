@@ -3,7 +3,7 @@
 const EH = v => String(v == null ? "" : v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const rp = n => "Rp" + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 const HEADX = '<link rel="stylesheet" href="/ruangakademikut/assets/kisi.css?v=13">';
-const FOOT = '<script src="/ruangakademikut/assets/parachute.js?v=1" defer></script><script src="/ruangakademikut/assets/kisi.js?v=6" defer></script>';
+const FOOT = '<script src="/ruangakademikut/assets/parachute.js?v=1" defer></script><script src="/ruangakademikut/assets/kisi.js?v=7" defer></script>';
 
 const UP = require("./ut-prodi");
 

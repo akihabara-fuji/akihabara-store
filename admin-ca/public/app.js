@@ -38,7 +38,7 @@
     media: [["media", "Pustaka", ED], ["images", "Gambar situs", ED]],
     tampilan: [["editor", "Editor halaman", OWN], ["texts", "Teks & nama", OWN], ["testimonials", "Testimoni", ED], ["profil", "Portofolio", ED], ["tema", "Tema & font", OWN]],
     laporan: [["reports", "Statistik", OWN], ["traffic", "Pengunjung & konten", ED]],
-    pengaturan: [["settings", "Umum", OWN], ["seo", "SEO & sitemap", OWN], ["admins", "Admin & peran", OWN], ["log", "Log aktivitas", OWN]],
+    pengaturan: [["settings", "Umum", OWN], ["paydoku", "Pembayaran DOKU", OWN], ["seo", "SEO & sitemap", OWN], ["admins", "Admin & peran", OWN], ["log", "Log aktivitas", OWN]],
   };
   const NAV = [
     { items: [["dashboard", "Dashboard", "home", ALL]] },
@@ -163,7 +163,7 @@
     [/^studio$/, ED, pStudio], [/^images$/, ED, pImages], [/^tema$/, OWN, pTema], [/^taxonomy$/, ED, pTaxonomy], [/^media$/, ED, pMedia], [/^comments$/, ED, pComments],
     [/^orders$/, CS, pOrders], [/^orders\/([A-Za-z0-9-]+)$/, CS, m => pOrder(m[1])], [/^payments$/, CS, pPayments],
     [/^tools\/(parafrase|layanan|kisi)$/, CS, m => pEmbed(m[1])], [/^customers$/, CS, pCustomers],
-    [/^testimonials$/, ED, pTestimonials], [/^dokumen$/, OWN, pDokumen], [/^dokumen\/([a-f0-9]{16})$/, OWN, m => pDokumenDetail(m[1])], [/^editor$/, OWN, pPageEditor], [/^texts$/, OWN, pTexts], [/^services$/, OWN, pServices], [/^wa$/, OWN, pWa], [/^reports$/, OWN, pReports], [/^settings$/, OWN, pSettings], [/^seo$/, OWN, pSeo], [/^admins$/, OWN, pAdmins], [/^log$/, OWN, pLog], [/^account$/, ALL, pAccount],
+    [/^paydoku$/, OWN, pPayDoku], [/^testimonials$/, ED, pTestimonials], [/^dokumen$/, OWN, pDokumen], [/^dokumen\/([a-f0-9]{16})$/, OWN, m => pDokumenDetail(m[1])], [/^editor$/, OWN, pPageEditor], [/^texts$/, OWN, pTexts], [/^services$/, OWN, pServices], [/^wa$/, OWN, pWa], [/^reports$/, OWN, pReports], [/^settings$/, OWN, pSettings], [/^seo$/, OWN, pSeo], [/^admins$/, OWN, pAdmins], [/^log$/, OWN, pLog], [/^account$/, ALL, pAccount],
   ];
   const params = () => new URLSearchParams((location.hash.split("?")[1]) || "");
   const go = (path, q) => { const s = q ? "?" + new URLSearchParams(Object.entries(q).filter(([, v]) => v !== "" && v != null)).toString() : ""; location.hash = "#/" + path + (s === "?" ? "" : s); };
@@ -814,7 +814,7 @@
     if (open) act = (o.ada_bukti ? `<button class="btn sm ok" data-kp="konfirmasi" data-id="${esc(o.id)}" data-total="${o.total}">Konfirmasi</button><button class="btn sm" data-kp="tolak" data-id="${esc(o.id)}">Tolak bukti</button>` : `<button class="btn sm ok" data-kp="konfirmasi" data-manual="1" data-id="${esc(o.id)}" data-total="${o.total}">Konfirmasi manual</button><div class="small muted">Belum ada foto, cek mutasi dulu</div>`) + `<button class="btn sm bad" data-kp="batal" data-id="${esc(o.id)}">Batalkan</button>`;
     else if (o.status === "dibatalkan") act = `<button class="btn sm ok" data-kp="pulihkan" data-id="${esc(o.id)}">Pulihkan</button><div class="small muted">Pelanggan bilang sudah transfer? Cek mutasi, lalu pulihkan</div>`;
     else if (o.status === "lunas") act = `<button class="btn sm" data-kp="terkirim" data-id="${esc(o.id)}">Tandai terkirim</button><div class="small muted">${o.file_name ? "Pelanggan bisa unduh sendiri" : "File dikirim manual lewat WhatsApp"}</div>`;
-    return `<tr><td class="mono">${esc(o.id)}<div class="small muted">${dt(o.created_at)}</div></td><td><b>${esc(o.mk_nama || "(MK tidak ditemukan)")}</b><div class="small muted">${esc(o.mk_kode || "")}</div></td><td>${(() => { const n = String(o.wa || "").replace(/\D/g, "").replace(/^0/, "62"); return n ? `<a href="https://wa.me/${n}?text=${encodeURIComponent("Halo, saya admin Catatan Akademik. Soal pesanan " + o.id + " (" + (o.mk_nama || "kisi-kisi") + "): ")}" target="_blank" rel="noopener">${esc(o.wa)}</a>` : esc(o.wa); })()}</td><td>${bukti}</td><td class="num"><b>${rp(o.total)}</b>${o.voucher_code ? `<div class="small muted">voucher ${esc(o.voucher_code)}</div>` : ""}</td><td>${badge(st[0], st[1])}${o.reject_note && o.status === "menunggu_bayar" ? `<div class="small muted">Ditolak: ${esc(o.reject_note)}</div>` : ""}</td><td><div class="bar">${act}</div></td></tr>`;
+    return `<tr><td class="mono">${esc(o.id)}<div class="small muted">${dt(o.created_at)}</div></td><td><b>${esc(o.mk_nama || "(MK tidak ditemukan)")}</b><div class="small muted">${esc(o.mk_kode || "")}</div></td><td>${(() => { const n = String(o.wa || "").replace(/\D/g, "").replace(/^0/, "62"); return n ? `<a href="https://wa.me/${n}?text=${encodeURIComponent("Halo, saya admin Catatan Akademik. Soal pesanan " + o.id + " (" + (o.mk_nama || "kisi-kisi") + "): ")}" target="_blank" rel="noopener">${esc(o.wa)}</a>` : esc(o.wa); })()}</td><td>${bukti}</td><td class="num"><b>${rp(o.total)}</b>${o.voucher_code ? `<div class="small muted">voucher ${esc(o.voucher_code)}</div>` : ""}</td><td>${badge(st[0], st[1])}${o.pay_via ? `<div class="small muted">Dibayar lewat DOKU<br>${esc(o.pay_ref || "")}</div>` : ""}${o.reject_note && o.status === "menunggu_bayar" ? `<div class="small muted">Ditolak: ${esc(o.reject_note)}</div>` : ""}</td><td><div class="bar">${act}</div></td></tr>`;
   }).join("")}</tbody></table>` : '<div class="empty">Belum ada pesanan Kisi-kisi.</div>';
   function bindKisi() {
     $$("[data-kp]").forEach(b => b.onclick = async () => {
@@ -1242,6 +1242,18 @@
     masalah_batas_persen: "Batas tingkat bermasalah (%): di atas ini belum aman", standar_kutipan_max_persen: "Standar modul: batas kutipan langsung (% kalimat, 0 = mati)", standar_hipotesis_max: "Standar modul: batas jumlah hipotesis (0 = mati)",
     drillbit_sim_max: "Batas acuan similarity Drillbit (%)", drillbit_ai_max: "Batas acuan AI Drillbit (%)", urgensi_ai_sedang: "Urgensi: indikasi gaya seragam mulai SEDANG (%)", urgensi_ai_tinggi: "Urgensi: indikasi gaya seragam mulai TINGGI (%)", urgensi_paragraf_skor: "Urgensi: skor paragraf MENDESAK", urgensi_paragraf_persen: "Urgensi: % paragraf mendesak = dokumen MENDESAK", ga_id: "Google Analytics 4 (G-…)", gtm_id: "Google Tag Manager (GTM-…)", google_verify_file: "File verifikasi Google Search Console", qris_image_path: "Lokasi gambar QRIS (diatur lewat unggah)", layanan_nonaktif: "Kode layanan yang ditutup",
   };
+  async function pPayDoku() {
+    const c = await api("/ms/admin/pay/doku");
+    setPage("Pembayaran DOKU", "Bayar otomatis (QRIS, VA, e-wallet). Pesanan lunas sendiri lewat notifikasi DOKU", `
+      <div class="notice info">Pasang alamat notifikasi ini di dashboard DOKU (HTTP Notification): <b class="mono">${esc(c.notifyUrl)}</b>. Mulai dari mode Sandbox, uji satu transaksi, baru pindah ke Production.</div>
+      <div class="card"><div class="bd"><form id="pf" class="grid" style="gap:12px;max-width:560px">
+        <label class="f">Mode<select class="in" name="env"><option value="sandbox" ${c.env === "sandbox" ? "selected" : ""}>Sandbox (uji coba)</option><option value="production" ${c.env === "production" ? "selected" : ""}>Production (uang asli)</option></select></label>
+        <label class="f">Client-ID<input class="in" name="clientId" value="${esc(c.clientId)}" placeholder="BRN-xxxx-xxxxxxxx" autocomplete="off"></label>
+        <label class="f">Secret-Key ${c.secretSet ? "(sudah tersimpan, kosongkan kalau tidak diganti)" : ""}<input class="in" name="secret" type="password" placeholder="doku_key_..." autocomplete="off"></label>
+        <label class="f" style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" name="enabled" ${c.enabled ? "checked" : ""}> Aktifkan tombol "Bayar otomatis" di halaman pesanan</label>
+        <div><button class="btn pri">Simpan</button></div></form></div></div>`);
+    $("#pf").onsubmit = e => { e.preventDefault(); const f = e.target; busy(e.submitter || f.querySelector("button"), async () => { try { await api("/ms/admin/pay/doku", { json: { env: f.env.value, clientId: f.clientId.value.trim(), secret: f.secret.value.trim(), enabled: f.enabled.checked } }); toast("Tersimpan"); route(); } catch (err) { fail(err); } }); };
+  }
   async function pSettings() {
     const d = await api("/ms/admin/parafrase/settings"), skip = k => /^price_|^audit_|^min_order_price$|^price_per_word$|^fast_lane_price$/.test(k);
     const keys = Object.keys(d.values).filter(k => !skip(k));

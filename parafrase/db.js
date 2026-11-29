@@ -386,6 +386,10 @@ const MIGRATIONS = [
     db.exec("ALTER TABLE kisi_voucher ADD COLUMN nominal INTEGER NOT NULL DEFAULT 0");
     db.prepare("INSERT OR IGNORE INTO kisi_voucher(code,pct,nominal,kuota,aktif,created_at) VALUES('CATATANUAS',0,15000,10000,1,?)").run(Date.now());
   },
+  /* Pembayaran gateway (DOKU): asal pelunasan dan nomor referensi tercatat di pesanan supaya bisa dicocokkan dengan mutasi. */
+  db => {
+    for (const c of ["pay_via TEXT", "pay_ref TEXT", "pay_url TEXT", "pay_at INTEGER"]) db.exec("ALTER TABLE kisi_pesanan ADD COLUMN " + c);
+  },
 ];
 
 

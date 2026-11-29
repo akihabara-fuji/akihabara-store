@@ -322,14 +322,14 @@ document.addEventListener("submit",function(e){e.preventDefault()},true);
     const posts = blog.posts().filter(p => !p.trashedAt && blog.isLive(p) && Date.parse(p.publishedAt) >= r.from && Date.parse(p.publishedAt) <= r.to);
     // Kisi-kisi: tabel terpisah, tetap masuk laporan keuangan
     const kMade = db.prepare("SELECT status, total FROM kisi_pesanan WHERE created_at BETWEEN ? AND ?").all(r.from, r.to);
-    const kPaid = db.prepare("SELECT id, total, proof_path FROM kisi_pesanan WHERE status IN ('lunas','terkirim') AND confirmed_at BETWEEN ? AND ?").all(r.from, r.to);
-    const kRev = kPaid.reduce((a, o) => a + o.total, 0), kManual = kPaid.filter(o => !o.proof_path);
+    const kPaid = db.prepare("SELECT id, total, proof_path, pay_via FROM kisi_pesanan WHERE status IN ('lunas','terkirim') AND confirmed_at BETWEEN ? AND ?").all(r.from, r.to);
+    const kRev = kPaid.reduce((a, o) => a + o.total, 0), kManual = kPaid.filter(o => !o.proof_path && !o.pay_via);
     const KLAB = { menunggu_bayar: "Menunggu bayar", menunggu_konfirmasi: "Menunggu konfirmasi", lunas: "Lunas", terkirim: "Selesai", dibatalkan: "Dibatalkan" };
     const byService = by(paid, svcLabel); if (kPaid.length) byService.push({ name: "Kisi-kisi (mata kuliah)", count: kPaid.length, revenue: kRev }); byService.sort((a, b) => b.revenue - a.revenue || b.count - a.count);
     const byStatus = by(made, o => (STATUS[o.status] || {}).label || o.status).map(x => ({ name: x.name, count: x.count }));
     for (const [k, n] of Object.entries(kMade.reduce((m, o) => (m[o.status] = (m[o.status] || 0) + 1, m), {}))) byStatus.push({ name: "Kisi-kisi: " + (KLAB[k] || k), count: n });
     return { range: r,
-      kisi: { created: kMade.length, paid: kPaid.length, revenue: kRev, manualCount: kManual.length, manualTotal: kManual.reduce((a, o) => a + o.total, 0), manualIds: kManual.map(o => o.id).slice(0, 20) },
+      kisi: { gateway: kPaid.filter(o => o.pay_via).length, created: kMade.length, paid: kPaid.length, revenue: kRev, manualCount: kManual.length, manualTotal: kManual.reduce((a, o) => a + o.total, 0), manualIds: kManual.map(o => o.id).slice(0, 20) },
       totals: { created: made.length + kMade.length, paid: paid.length + kPaid.length, revenue: paid.reduce((a, o) => a + o.total, 0) + kRev, cancelled: made.filter(o => ["dibatalkan", "dikembalikan"].includes(o.status)).length + kMade.filter(o => o.status === "dibatalkan").length, expired: made.filter(o => o.status === "kedaluwarsa").length, done: made.filter(o => o.status === "terkirim").length + kMade.filter(o => o.status === "terkirim").length, postsPublished: posts.length },
       byService, byStatus,
       conversion: made.length + kMade.length ? Math.round((made.filter(o => isPaid(o)).length + kMade.filter(o => ["lunas", "terkirim"].includes(o.status)).length) / (made.length + kMade.length) * 100) : 0,
