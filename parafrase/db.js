@@ -375,6 +375,10 @@ const MIGRATIONS = [
     const up = db.prepare("UPDATE kisi_mk SET soal=?, tampil=0 WHERE kode=? AND (soal IS NULL OR soal='[]')");
     for (const [kode, soal] of DRAF) up.run(JSON.stringify(soal), kode);
   },
+  /* Kisi-kisi: bukti bayar wajib. Foto disimpan di data/private/kisi/bukti, hash untuk cegah foto sama dipakai di pesanan lain. */
+  db => {
+    for (const c of ["proof_path TEXT", "proof_hash TEXT", "proof_at INTEGER", "reject_note TEXT"]) db.exec("ALTER TABLE kisi_pesanan ADD COLUMN " + c);
+  },
 ];
 
 

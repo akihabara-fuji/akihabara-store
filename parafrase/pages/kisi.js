@@ -124,15 +124,22 @@
         h += '<div class="ks-tot" style="max-width:420px"><span>Total bayar</span><b>' + rp(o.total) + "</b></div>";
         if (o.potongan) h += '<p class="ks-sub sm">Harga ' + rp(o.harga) + ", potongan voucher " + rp(o.potongan) + (o.kode_unik ? ", kode unik " + o.kode_unik : "") + ".</p>"; else if (o.kode_unik) h += '<p class="ks-sub sm">Termasuk kode unik ' + o.kode_unik + ".</p>";
         if (o.status === "menunggu_bayar") {
-          h += (o.hasQris ? '<img class="ks-qr" alt="QRIS pembayaran Catatan Akademik" src="/ms/parafrase/qris?v=' + Date.now() + '" style="margin-left:0">' : '<p class="ks-msg bad">QRIS belum dipasang. Hubungi admin untuk nomor tujuan pembayaran.</p>') + '<p class="ks-sub">Bayar tepat ' + rp(o.total) + ' lewat QRIS, lalu tekan tombol di bawah.</p><button class="ks-btn" id="ksbayar" type="button">Saya sudah bayar</button><div class="ks-msg bad" id="ksbm"></div>';
-        } else if (o.status === "menunggu_konfirmasi") h += '<p class="ks-sub">Admin sedang mengecek pembayaranmu. ' + (o.ada_file ? 'Setelah dikonfirmasi, tombol unduh muncul di halaman ini.' : 'Setelah dikonfirmasi, chat admin lewat WhatsApp untuk menerima file.') + ' Simpan halaman ini untuk memantau statusnya.</p>';
+          h += (o.hasQris ? '<img class="ks-qr" alt="QRIS pembayaran Catatan Akademik" src="/ms/parafrase/qris?v=' + Date.now() + '" style="margin-left:0">' : '<p class="ks-msg bad">QRIS belum dipasang. Hubungi admin untuk nomor tujuan pembayaran.</p>') + (o.ditolak ? '<p class="ks-msg bad">Bukti sebelumnya ditolak: ' + esc(o.ditolak) + '. Unggah ulang.</p>' : '') + '<p class="ks-sub">Bayar tepat ' + rp(o.total) + ' lewat QRIS, lalu unggah foto bukti bayarnya (screenshot dari m-banking atau e-wallet). Tanpa foto, pesanan tidak bisa dikonfirmasi.</p><p><input type="file" id="ksbf" accept="image/jpeg,image/png,image/webp"></p><button class="ks-btn" id="ksbayar" type="button">Kirim bukti bayar</button><div class="ks-msg bad" id="ksbm"></div>';
+        } else if (o.status === "menunggu_konfirmasi") h += '<p class="ks-sub">Bukti bayar sudah diterima, admin sedang mengecek. Kamu juga dikabari lewat WhatsApp. ' + (o.ada_file ? 'Setelah dikonfirmasi, tombol unduh muncul di halaman ini.' : 'Setelah dikonfirmasi, chat admin lewat WhatsApp untuk menerima file.') + ' Simpan halaman ini untuk memantau statusnya.</p>';
         else if (o.status === "lunas" || o.status === "terkirim") {
           if (o.ada_file) h += '<p class="ks-sub">Pembayaran sudah dikonfirmasi. File kisi-kisi lengkap siap diunduh.</p><a class="ks-btn" href="/ms/kisi/pesanan/' + encodeURIComponent(token) + '/file">Unduh kisi-kisi lengkap</a>';
           else { var txt = "Halo admin, saya sudah bayar Kisi-kisi " + o.mk.nama + " (" + o.id + "). Mohon dikirim file lengkapnya."; h += '<p class="ks-sub">Pembayaran sudah dikonfirmasi. File untuk mata kuliah ini dikirim lewat chat admin.</p>' + (o.admin_wa ? '<a class="ks-btn" target="_blank" rel="noopener" href="https://wa.me/' + o.admin_wa + '?text=' + encodeURIComponent(txt) + '">Chat admin di WhatsApp</a>' : '<p class="ks-msg bad">Nomor admin belum diatur. Hubungi admin lewat kontak di situs.</p>'); }
         }
         else if (o.status === "dibatalkan") h += '<p class="ks-sub">Pesanan ini sudah dibatalkan. Buat pesanan baru dari <a href="/ruangakademikut/kisi-kisi/' + esc(o.mk.slug) + '">halaman mata kuliahnya</a>.</p>';
         ps.innerHTML = h;
-        var bb = $("ksbayar"); if (bb) bb.addEventListener("click", function () { bb.disabled = true; post("/ms/kisi/pesanan/" + encodeURIComponent(token) + "/bayar").then(load).catch(function (e) { bb.disabled = false; $("ksbm").textContent = e.message; }); });
+        var bb = $("ksbayar"); if (bb) bb.addEventListener("click", function () {
+          var f = $("ksbf").files[0], m = $("ksbm"); m.textContent = "";
+          if (!f) { m.textContent = "Pilih foto bukti bayar dulu."; return; }
+          if (f.size > 5 * 1048576) { m.textContent = "Foto terlalu besar. Maksimal 5 MB."; return; }
+          bb.disabled = true; bb.textContent = "Mengirim…";
+          var fd = new FormData(); fd.append("bukti", f);
+          fetch("/ms/kisi/pesanan/" + encodeURIComponent(token) + "/bukti", { method: "POST", body: fd }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Gagal mengirim."); return j; }); }).then(load).catch(function (e) { bb.disabled = false; bb.textContent = "Kirim bukti bayar"; m.textContent = e.message; });
+        });
       }).catch(function (e) { ps.textContent = e.message; });
     };
     load();

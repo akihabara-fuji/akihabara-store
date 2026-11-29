@@ -54,7 +54,8 @@ module.exports = function mount(ctx) {
   if (secret.length < 32) { fs.mkdirSync(path.dirname(secretFile), { recursive: true }); secret = crypto.randomBytes(32).toString("hex"); fs.writeFileSync(secretFile, secret, { mode: 0o600 }); }
 
   const texts = createTexts({ db, dir: path.join(__dirname, "pages") });
-  const kisi = mountKisi({ app, express, db, settings, root: ROOT, sameOrigin: sameOrigin || (() => true), requireAdmin, secret });
+  const notifier = createNotifier({ db, settings });
+  const kisi = mountKisi({ notifier, app, express, db, settings, root: ROOT, sameOrigin: sameOrigin || (() => true), requireAdmin, secret });
   const pages = mountPages({ app, express, texts, settings, kisi });
   mountCards({ app, root: ROOT, requireAdmin });
   mountSiteImg({ app, root: ROOT, requireAdmin });
@@ -83,7 +84,6 @@ else if(/\\/(?:ruangakademikut\\/)?(layanan|cek-parafrase-mandiri|audit)(?:[\\/?
   });
   const dokumen = mountDokumen({ app, express, db, root: ROOT, requireAdmin });
   const uploads = mountUploads({ library: dokumen, userFrom, app, db, settings, root: ROOT, sameOrigin: sameOrigin || (() => true), secret });
-  const notifier = createNotifier({ db, settings });
   const orders = mountOrders({ app, express, db, settings, notifier, root: ROOT, sameOrigin: sameOrigin || (() => true), requireAdmin, secret, userFrom });
   mountAudit({ library: dokumen, app, express, db, settings, orders, root: ROOT, sameOrigin: sameOrigin || (() => true), secret, userFrom });
   mountBedah({ library: dokumen, app, express, db, settings, orders, root: ROOT, sameOrigin: sameOrigin || (() => true), secret, requireAdmin, userFrom });
