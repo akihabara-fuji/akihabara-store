@@ -56,6 +56,7 @@ function create({ SITE, ACAD, extra, kisiList, pub, log = () => {} }) {
       byLetter.set(l, [...(byLetter.get(l) || []), m.dibuat]);
     }
     for (const l of [...byLetter.keys()].sort()) add(`${base}/kisi-kisi/indeks/${l.toLowerCase()}`, "0.8", "weekly", maxDay(byLetter.get(l)));
+    try { const have = new Set(mk.map(m => m.kode)); for (const p of require("./parafrase/ut-prodi").PRODI) if (p.mk.some(k => have.has(k))) add(`${base}/kisi-kisi/prodi/${p.slug}`, "0.8", "weekly", mkMod); } catch (e) { log("prodi gagal: " + e.message); }
     // 5. Halaman MK
     for (const m of mk) if (m.slug) add(`${base}/kisi-kisi/${m.slug}`, "0.7", "monthly", m.dibuat);
     // 6. Artikel blog
