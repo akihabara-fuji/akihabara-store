@@ -324,7 +324,8 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
       const now = Date.now(), aksi = req.params.aksi;
       if (aksi === "konfirmasi") {
         if (!["menunggu_bayar", "menunggu_konfirmasi"].includes(o.status)) throw bad(409, "Status pesanan tidak bisa dikonfirmasi.");
-        if (!o.proof_path) throw bad(409, "Belum ada foto bukti bayar dari pelanggan. Minta pelanggan mengunggah bukti dulu.");
+        if (!o.proof_path && !(req.body && req.body.manual === true)) throw bad(409, "Belum ada foto bukti bayar dari pelanggan. Minta pelanggan mengunggah bukti, atau konfirmasi manual setelah mutasi dicek.");
+        if (!o.proof_path) console.log("[kisi] konfirmasi manual tanpa bukti:", o.id);
         db.prepare("UPDATE kisi_pesanan SET status='lunas', confirmed_at=?, reject_note=NULL WHERE id=?").run(now, o.id);
         const mk = db.prepare("SELECT nama, file_path FROM kisi_mk WHERE id=?").get(o.mk_id);
         notif("konfirmasi", o, o.wa, mk.file_path
