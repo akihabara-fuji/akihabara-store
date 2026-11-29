@@ -42,7 +42,7 @@
   };
   const NAV = [
     { items: [["dashboard", "Dashboard", "home", ALL]] },
-    { h: "Pesanan", items: [["g:pesanan", "Pesanan", "box", CS], ["customers", "Pelanggan", "users", CS], ["tools/kisi", "Kisi-kisi", "doc", CS]] },
+    { h: "Pesanan", items: [["g:pesanan", "Pesanan", "box", CS], ["customers", "Pelanggan", "users", CS], ["tools/kisi", "Katalog Kisi-kisi", "doc", CS]] },
     { h: "Isi situs", items: [["tuton", "Kelas Tuton", "doc", ED], ["g:artikel", "Artikel", "doc", ED], ["komunitas", "Komunitas", "users", ED], ["g:media", "Media", "img", ED], ["studio", "Studio Sosmed", "send", ED], ["g:tampilan", "Tampilan", "pen", ED]] },
     { h: "Pengaturan", items: [["services", "Layanan & Harga", "price", OWN], ["wa", "Bot WhatsApp", "send", OWN], ["g:laporan", "Laporan", "chart", ED], ["g:pengaturan", "Pengaturan", "cog", OWN]] },
   ];
@@ -127,7 +127,7 @@
     $("#root").innerHTML = `<div class="shell">
       <aside class="side" id="side" aria-label="Menu admin"><a class="brand" href="#/dashboard"><img src="/assets/ut/ca/logo-96.png" alt="" width="34" height="34"><span><b>Catatan Akademik</b><small>Admin Panel</small></span></a>
         <nav>${nav}</nav>
-        <div class="me"><b>${esc(ME.name)}</b><small>${esc(ME.roleLabel)}${ME.username ? " · " + esc(ME.username) : ""}</small><div class="bar" style="margin-top:10px"><a class="btn sm" href="#/account">Akun</a><button class="btn sm" id="logout">${ICON.out}Keluar</button></div></div>
+        <div class="me"><b>${esc(ME.name)}</b><small>${esc(ME.roleLabel)}${ME.username && ME.username.toLowerCase() !== String(ME.roleLabel).toLowerCase() && ME.username.toLowerCase() !== String(ME.name).toLowerCase() ? " · " + esc(ME.username) : ""}</small><div class="bar" style="margin-top:10px"><a class="btn sm" href="#/account">Akun</a><button class="btn sm" id="logout">${ICON.out}Keluar</button></div></div>
       </aside>
       <div class="main"><header class="top"><button class="btn icon-btn burger" id="burger" aria-label="Buka menu" aria-expanded="false">${ICON.menu}</button><div><h1 id="ptitle">Dashboard</h1><p class="sub-t" id="psub"></p></div><span class="sp"></span>
         <a class="btn pri" href="/blog" target="_blank" rel="noopener" title="Buka blog di tab baru">${ICON.ext}Lihat situs</a><button class="btn icon-btn" id="theme" aria-label="Ganti mode gelap/terang" title="Mode gelap/terang">${ICON.moon}</button></header>
@@ -807,13 +807,13 @@
   /* ---- Pesanan Kisi-kisi: satu tempat dengan pesanan lain (bukan menu terpisah) ---- */
   const KST = { menunggu_bayar: ["Menunggu bayar", "warn"], menunggu_konfirmasi: ["Menunggu konfirmasi", "warn"], lunas: ["Lunas", "ok"], terkirim: ["Selesai", "ok"], dibatalkan: ["Dibatalkan", "bad"] };
   async function kisiOrders() { try { return (await api("/ms/admin/kisi")).pesanan || []; } catch { return []; } }
-  const kisiTable = items => items.length ? `<table class="t"><thead><tr><th>ID Pesanan</th><th>Mata kuliah</th><th>WhatsApp</th><th>Bukti bayar</th><th class="num">Total</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${items.map(o => {
+  const kisiTable = items => items.length ? `<table class="t"><thead><tr><th>ID Pesanan</th><th>Mata kuliah</th><th>WhatsApp</th><th>Bukti bayar</th><th class="num">Total</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${items.slice().sort((a, b) => (b.created_at || 0) - (a.created_at || 0)).map(o => {
     const st = KST[o.status] || [o.status, "mute"], open = o.status === "menunggu_bayar" || o.status === "menunggu_konfirmasi";
     const bukti = o.ada_bukti ? `<a href="/ms/admin/kisi/pesanan/${esc(o.id)}/bukti" target="_blank" rel="noopener"><img src="/ms/admin/kisi/pesanan/${esc(o.id)}/bukti" alt="Bukti bayar ${esc(o.id)}" width="56" height="56" loading="lazy" style="object-fit:cover;border-radius:8px"></a><div class="small muted">${dt(o.proof_at)}</div>` : '<span class="muted small">Belum ada</span>';
     let act = "";
     if (open) act = (o.ada_bukti ? `<button class="btn sm ok" data-kp="konfirmasi" data-id="${esc(o.id)}" data-total="${o.total}">Konfirmasi</button><button class="btn sm" data-kp="tolak" data-id="${esc(o.id)}">Tolak bukti</button>` : `<button class="btn sm ok" data-kp="konfirmasi" data-manual="1" data-id="${esc(o.id)}" data-total="${o.total}">Konfirmasi manual</button><div class="small muted">Belum ada foto, cek mutasi dulu</div>`) + `<button class="btn sm bad" data-kp="batal" data-id="${esc(o.id)}">Batalkan</button>`;
     else if (o.status === "lunas") act = `<button class="btn sm" data-kp="terkirim" data-id="${esc(o.id)}">Tandai terkirim</button><div class="small muted">${o.file_name ? "Pelanggan bisa unduh sendiri" : "File dikirim manual lewat WhatsApp"}</div>`;
-    return `<tr><td class="mono">${esc(o.id)}<div class="small muted">${dt(o.created_at)}</div></td><td><b>${esc(o.mk_nama || "(MK tidak ditemukan)")}</b><div class="small muted">${esc(o.mk_kode || "")}</div></td><td>${esc(o.wa)}</td><td>${bukti}</td><td class="num"><b>${rp(o.total)}</b>${o.voucher_code ? `<div class="small muted">voucher ${esc(o.voucher_code)}</div>` : ""}</td><td>${badge(st[0], st[1])}${o.reject_note && o.status === "menunggu_bayar" ? `<div class="small muted">Ditolak: ${esc(o.reject_note)}</div>` : ""}</td><td><div class="bar">${act}</div></td></tr>`;
+    return `<tr><td class="mono">${esc(o.id)}<div class="small muted">${dt(o.created_at)}</div></td><td><b>${esc(o.mk_nama || "(MK tidak ditemukan)")}</b><div class="small muted">${esc(o.mk_kode || "")}</div></td><td>${(() => { const n = String(o.wa || "").replace(/\D/g, "").replace(/^0/, "62"); return n ? `<a href="https://wa.me/${n}?text=${encodeURIComponent("Halo, saya admin Catatan Akademik. Soal pesanan " + o.id + " (" + (o.mk_nama || "kisi-kisi") + "): ")}" target="_blank" rel="noopener">${esc(o.wa)}</a>` : esc(o.wa); })()}</td><td>${bukti}</td><td class="num"><b>${rp(o.total)}</b>${o.voucher_code ? `<div class="small muted">voucher ${esc(o.voucher_code)}</div>` : ""}</td><td>${badge(st[0], st[1])}${o.reject_note && o.status === "menunggu_bayar" ? `<div class="small muted">Ditolak: ${esc(o.reject_note)}</div>` : ""}</td><td><div class="bar">${act}</div></td></tr>`;
   }).join("")}</tbody></table>` : '<div class="empty">Belum ada pesanan Kisi-kisi.</div>';
   function bindKisi() {
     $$("[data-kp]").forEach(b => b.onclick = async () => {
@@ -828,10 +828,10 @@
   async function pOrders() {
     const q = params(), group = q.get("group") || "semua", page = Number(q.get("page")) || 1;
     if (group === "kisi") {
-      const ks = await kisiOrders(), nb = ks.filter(x => x.status === "menunggu_konfirmasi" || x.status === "menunggu_bayar").length;
+      const ks = await kisiOrders(), nb = ks.filter(x => ["menunggu_konfirmasi", "menunggu_bayar", "lunas"].includes(x.status)).length;
       setPage("Pesanan Kisi-kisi", "Pesanan kisi-kisi dari pelanggan, lengkap dengan foto bukti bayar", `
         <nav class="chips" aria-label="Filter pesanan"><a href="#/orders?group=semua">Pesanan layanan</a><a href="#/orders?group=kisi" class="on">Kisi-kisi <span class="n">${num(ks.length)}</span></a></nav>
-        <div class="notice info">Konfirmasi hanya setelah foto bukti dicek dan nominal terlihat di mutasi. Setelah dikonfirmasi, pelanggan otomatis dikabari lewat WhatsApp. ${nb} pesanan belum selesai.</div>
+        <div class="notice info">Konfirmasi hanya setelah foto bukti dicek dan nominal terlihat di mutasi. Setelah dikonfirmasi, pelanggan otomatis dikabari lewat WhatsApp. ${nb} pesanan perlu ditangani (menunggu bayar, menunggu konfirmasi, atau belum terkirim).</div>
         <div class="card"><div class="tbl-wrap">${kisiTable(ks)}</div></div>`);
       bindKisi(); return;
     }
@@ -930,7 +930,7 @@
     $("#rg").onchange = e => go("traffic", { days: e.target.value });
   }
   function pEmbed(which) {
-    if (which === "kisi") return setPage("Kisi-kisi", "Mata kuliah, 5 soal latihan, voucher, dan klaim bukti bagikan. Pesanan Kisi-kisi ada di menu Pesanan.", `<iframe class="embed" title="Kisi-kisi" src="/admin/kisi?embed=1"></iframe>`);
+    if (which === "kisi") return setPage("Katalog Kisi-kisi", "Mata kuliah, 5 soal latihan, voucher, dan klaim bukti bagikan. Pesanan Kisi-kisi ada di menu Pesanan.", `<iframe class="embed" title="Kisi-kisi" src="/admin/kisi?embed=1"></iframe>`);
     const t = which === "parafrase" ? ["Antrean Cek & Parafrase", "Antrean, Word berwarna, cek ulang, kirim hasil, QRIS, gambar situs, dan pesan WhatsApp. Pembayaran dikonfirmasi di menu Konfirmasi Pembayaran.", "/admin/parafrase?embed=1"] : ["Kirim Hasil Layanan", "Tugas, Diskusi, Metopen, dan Revisi yang sudah dibayar", "/admin/layanan?embed=1"];
     setPage(t[0], t[1], `<iframe class="embed" title="${esc(t[0])}" src="${t[2]}"></iframe>`);
   }
