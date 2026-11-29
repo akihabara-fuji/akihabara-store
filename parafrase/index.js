@@ -128,7 +128,7 @@ else if(/\\/(?:ruangakademikut\\/)?(layanan|cek-parafrase-mandiri|audit)(?:[\\/?
   mountBotApi({ app, express, db });
   mountLayanan({ app, express, db, settings, orders, notifier, root: ROOT, sameOrigin: sameOrigin || (() => true), secret, requireAdmin, userFrom });
   const t = setInterval(() => { try { kisi.expire(); } catch {} uploads.purgeExpired().catch(() => {}); orders.expireUnpaid().catch(() => {}); orders.sweepRetention().catch(() => {}); dokumen.purgeExpired().catch(() => {}); }, 10 * 60 * 1000); t.unref();
-  const t2 = setInterval(() => notifier.flush().catch(() => {}), 30 * 1000); t2.unref();
+  const t2 = setInterval(() => { try { kisi.expire(); } catch {} return notifier.flush().catch(() => {}); }, 30 * 1000); t2.unref();
 
   return { db, settings, uploads, orders, notifier, texts, pages, traffic, kisi };
 };

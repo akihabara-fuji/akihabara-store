@@ -9,7 +9,7 @@ const crypto = require("crypto");
 const multer = require("multer");
 const sharp = require("sharp");
 
-const MAX_SHOT = 5 * 1048576, MAX_FILE = 25 * 1048576, KLAIM_GRUP = 5, KLAIM_PCT = 60, VOUCHER_HARI = 14, EXPIRE_MS = 24 * 3600e3;
+const MAX_SHOT = 5 * 1048576, MAX_FILE = 25 * 1048576, KLAIM_GRUP = 5, KLAIM_PCT = 60, VOUCHER_HARI = 14, EXPIRE_MS = 10 * 60e3; // pesanan yang belum dibayar batal otomatis setelah 10 menit
 const ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // tanpa O, I, 0, 1 agar tidak salah baca
 const SHOT_OK = { jpg: b => b[0] === 0xff && b[1] === 0xd8, jpeg: b => b[0] === 0xff && b[1] === 0xd8, png: b => b.slice(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])), webp: b => b.slice(0, 4).toString() === "RIFF" && b.slice(8, 12).toString() === "WEBP" };
 const FILE_OK = { pdf: b => b.slice(0, 4).toString() === "%PDF", docx: b => b.slice(0, 2).toString() === "PK", zip: b => b.slice(0, 2).toString() === "PK", png: SHOT_OK.png, jpg: SHOT_OK.jpg, jpeg: SHOT_OK.jpg };
@@ -75,8 +75,12 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
 
   /* Pesanan belum dibayar lewat 24 jam dibatalkan dan voucher dikembalikan. */
   function expire(now = Date.now()) {
-    const rows = db.prepare("SELECT id, voucher_code FROM kisi_pesanan WHERE status IN ('menunggu_bayar','menunggu_konfirmasi') AND created_at<?").all(now - EXPIRE_MS);
-    for (const r of rows) release(r, "dibatalkan");
+    const rows = db.prepare("SELECT id, token, wa, voucher_code FROM kisi_pesanan WHERE status='menunggu_bayar' AND proof_path IS NULL AND created_at<?").all(now - EXPIRE_MS);
+    for (const r of rows) {
+      release(r, "dibatalkan");
+      const mk = db.prepare("SELECT m.nama FROM kisi_pesanan o JOIN kisi_mk m ON m.id=o.mk_id WHERE o.id=?").get(r.id) || {};
+      notif("kedaluwarsa", r, r.wa, `Halo, pesanan ${r.id} (Kisi-kisi ${mk.nama || ""}) dibatalkan otomatis karena belum dibayar dalam 10 menit. Kalau masih butuh, buat pesanan baru di ${siteUrl()}/kisi-kisi. Sudah terlanjur bayar? Hubungi admin dengan menyebut ID pesanan.${foot()}`, now);
+    }
     return rows.length;
   }
   function release(o, status) {
@@ -132,9 +136,9 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
     } catch (e) { fail(res, e); }
   });
 
-  const pubOrder = (o, mk, cfg) => ({ id: o.id, status: o.status, wa: "•••" + o.wa.slice(-4), mk: { kode: mk.kode, nama: mk.nama, slug: mk.slug }, harga: o.harga, potongan: o.potongan, kode_unik: o.unique_code, total: o.total, voucher: o.voucher_code || null, hasQris: !!cfg.qris_image_path, ada_file: !!mk.file_path, admin_wa: String(cfg.admin_wa_number || "").replace(/\D/g, "").replace(/^0/, "62") || ADMIN_DEF, merchant: cfg.qris_merchant_name, dibuat: o.created_at, ada_bukti: !!o.proof_path, ditolak: o.status === "menunggu_bayar" && o.reject_note ? o.reject_note : null });
+  const pubOrder = (o, mk, cfg) => ({ id: o.id, status: o.status, wa: "•••" + o.wa.slice(-4), mk: { kode: mk.kode, nama: mk.nama, slug: mk.slug }, harga: o.harga, potongan: o.potongan, kode_unik: o.unique_code, total: o.total, voucher: o.voucher_code || null, hasQris: !!cfg.qris_image_path, ada_file: !!mk.file_path, admin_wa: String(cfg.admin_wa_number || "").replace(/\D/g, "").replace(/^0/, "62") || ADMIN_DEF, merchant: cfg.qris_merchant_name, dibuat: o.created_at, batas: o.status === "menunggu_bayar" && !o.proof_path ? o.created_at + EXPIRE_MS : null, ada_bukti: !!o.proof_path, ditolak: o.status === "menunggu_bayar" && o.reject_note ? o.reject_note : null });
   app.get("/ms/kisi/pesanan/:token", (req, res) => {
-    res.set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
+    res.set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }); try { expire(); } catch {}
     const o = /^[\w-]{20,60}$/.test(req.params.token) ? db.prepare("SELECT * FROM kisi_pesanan WHERE token=?").get(req.params.token) : null;
     if (!o) return res.status(404).json({ error: "Pesanan tidak ditemukan." });
     res.json(pubOrder(o, db.prepare("SELECT * FROM kisi_mk WHERE id=?").get(o.mk_id), settings.getAll()));
@@ -154,9 +158,10 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
   const upBukti = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_SHOT, files: 1, fields: 2 } }).single("bukti");
   app.post("/ms/kisi/pesanan/:token/bukti", (req, res) => {
     if (!guardPost(req, res)) return;
+    try { expire(); } catch {}
     const o = /^[\w-]{20,60}$/.test(req.params.token) ? db.prepare("SELECT * FROM kisi_pesanan WHERE token=?").get(req.params.token) : null;
     if (!o) return res.status(404).json({ error: "Pesanan tidak ditemukan." });
-    if (!["menunggu_bayar", "menunggu_konfirmasi"].includes(o.status)) return res.status(409).json({ error: "Pesanan ini tidak menerima bukti bayar lagi." });
+    if (!["menunggu_bayar", "menunggu_konfirmasi"].includes(o.status)) return res.status(409).json({ error: o.status === "dibatalkan" ? "Pesanan sudah dibatalkan karena lewat 10 menit. Sudah terlanjur bayar? Hubungi admin 085722227544." : "Pesanan ini tidak menerima bukti bayar lagi." });
     if (limited("bukti:" + o.id, 8, Date.now())) return res.status(429).json({ error: "Terlalu banyak unggahan. Hubungi admin." });
     upBukti(req, res, async err => {
       if (err) return res.status(400).json({ error: err.code === "LIMIT_FILE_SIZE" ? "Foto terlalu besar. Maksimal 5 MB." : "Unggahan gagal." });
