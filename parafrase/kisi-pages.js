@@ -73,7 +73,7 @@ module.exports = function buildKisi(kisi) {
     const soal = kisi.soalOf(r);
     const data = { slug: r.slug, nama: r.nama, kode: r.kode, harga: r.harga, ada_file: !!r.file_path, soal: soal.map(s => ({ k: s.k, b: s.b })) };
     const ada = soal.length > 0;
-    const base = `Kisi-kisi ${r.nama} (${r.kode}) UT`, ttl = (base + " | Catatan Akademik").length <= 60 ? base + " | Catatan Akademik" : base;
+    const base = `Kisi-kisi UAS ${r.kode} ${r.nama} UT`, ttl = (base + " | Catatan Akademik").length <= 60 ? base + " | Catatan Akademik" : base;
     const dsc = ada ? `Siap ujian ${r.nama}? Tes 5 soal latihan gratis, cek jawabanmu, lalu ambil kisi-kisi lengkap periode ${r.periode}.` : `Siap ujian ${r.nama}? Kisi-kisi lengkap ${r.kode} periode ${r.periode}, bayar lewat QRIS dan dikirim ke WhatsApp.`;
     const dscS = dsc.length > 158 ? dsc.slice(0, 155).replace(/\s+\S*$/, "") + "..." : dsc;
     const ld = [
