@@ -12,6 +12,59 @@
   var bk = document.querySelector("[data-back]");
   if (bk) bk.addEventListener("click", function (e) { if (history.length > 1 && document.referrer && document.referrer.indexOf(location.origin) === 0) { e.preventDefault(); history.back(); } });
 
+  /* ---------- keranjang: beberapa mata kuliah dalam satu pesanan. Tersimpan di perangkat; harga final dihitung server. ---------- */
+  var CK = "ks_cart_v1", MAXC = 10;
+  function cartGet() { try { var a = JSON.parse(localStorage.getItem(CK) || "[]"); return Array.isArray(a) ? a.filter(function (x) { return x && x.s; }).slice(0, MAXC) : []; } catch (e) { return []; } }
+  function cartSet(a) { try { localStorage.setItem(CK, JSON.stringify(a)); } catch (e) {} cartSync(); }
+  function cartSum(a) { return a.reduce(function (t, x) { return t + (+x.h || 0); }, 0); }
+  function cartSync() {
+    var a = cartGet(), bar = $("kscartbar");
+    if (!bar) { bar = document.createElement("div"); bar.id = "kscartbar"; bar.className = "ks-cartbar"; bar.innerHTML = '<span id="kscn"></span><button class="ks-btn" type="button" id="kscgo">Lihat keranjang</button>'; document.body.appendChild(bar); $("kscgo").addEventListener("click", cartOpen); }
+    bar.classList.toggle("on", a.length > 0);
+    $("kscn").textContent = "Keranjang · " + a.length + " mata kuliah · " + rp(cartSum(a));
+    [].forEach.call(document.querySelectorAll(".ks-add"), function (b) { var on = a.some(function (x) { return x.s === b.dataset.s; }); b.classList.toggle("on", on); b.textContent = on ? "✓ Di keranjang" : "+ Keranjang"; });
+  }
+  function cartToggle(it) {
+    var a = cartGet(), i = a.findIndex(function (x) { return x.s === it.s; });
+    if (i >= 0) { a.splice(i, 1); cartSet(a); return; }
+    if (a.length >= MAXC) { toast("Maksimal " + MAXC + " mata kuliah per pesanan"); return; }
+    a.push(it); cartSet(a); toast("Masuk keranjang");
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".ks-add"); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    cartToggle({ s: b.dataset.s, k: b.dataset.k, n: b.dataset.n, h: +b.dataset.h || 0 });
+  }, true);
+  function cartOpen() {
+    var a = cartGet(); if (!a.length) return; var disc = null;
+    var m = modal('<h3>Keranjang kisi-kisi</h3><div class="ks-list" id="kscl"></div><div style="margin-top:10px"><input type="tel" id="kswa" placeholder="Nomor WhatsApp, 08xxxxxxxxxx" inputmode="numeric" autocomplete="tel"></div>'
+      + '<div class="ks-row"><input type="text" id="ksvc" placeholder="Kode voucher" autocapitalize="characters"><button class="ks-btn ghost sm" id="kspk" type="button">Pakai</button></div><div class="ks-msg" id="ksvm"></div>'
+      + '<div class="ks-tot"><span>Total bayar</span><b id="kstt"></b></div><div class="ks-sub sm">Setelah pembayaran dikonfirmasi admin, file tiap mata kuliah bisa diunduh dari halaman pesanan.</div><div class="ks-msg bad" id="ksem"></div>'
+      + '<button class="ks-btn" id="ksgo" type="button" style="margin-top:10px">Lanjut ke QRIS</button> <button class="ks-btn ghost sm" id="kstutup" type="button">Tutup</button>');
+    function draw() {
+      a = cartGet(); if (!a.length) { m.remove(); return; }
+      $("kscl").innerHTML = a.map(function (x, i) { return '<div class="ks-ci"><div><b>' + esc(x.k) + "</b>" + esc(x.n) + '</div><em>' + rp(x.h) + '</em><button type="button" data-i="' + i + '" aria-label="Hapus ' + esc(x.n) + '">×</button></div>'; }).join("");
+      $("kstt").textContent = rp(cartSum(a)); disc = null; $("ksvm").textContent = "";
+      [].forEach.call(m.querySelectorAll(".ks-ci button"), function (bt) { bt.addEventListener("click", function () { var c = cartGet(); c.splice(+bt.dataset.i, 1); cartSet(c); draw(); }); });
+    }
+    draw();
+    wire(m, "#kstutup", function () { m.remove(); });
+    wire(m, "#kspk", function () {
+      var kode = $("ksvc").value.trim(), vm = $("ksvm"); vm.className = "ks-msg"; vm.textContent = "";
+      if (!kode) { disc = null; $("kstt").textContent = rp(cartSum(a)); return; }
+      api("/ms/kisi/voucher?slugs=" + encodeURIComponent(a.map(function (x) { return x.s; }).join(",")) + "&wa=" + encodeURIComponent($("kswa").value) + "&kode=" + encodeURIComponent(kode))
+        .then(function (j) { disc = kode; vm.className = "ks-msg good"; vm.textContent = "Voucher dipakai: potongan " + rp(j.potongan); $("kstt").textContent = rp(j.total); })
+        .catch(function (e) { disc = null; vm.className = "ks-msg bad"; vm.textContent = e.message; $("kstt").textContent = rp(cartSum(a)); });
+    });
+    var go = wire(m, "#ksgo", function () {
+      go.disabled = true; $("ksem").textContent = "";
+      post("/ms/kisi/pesan", { slugs: a.map(function (x) { return x.s; }), wa: $("kswa").value, voucher: disc || "" })
+        .then(function (j) { try { localStorage.removeItem(CK); } catch (e) {} location.href = "/ruangakademikut/kisi-kisi/pesanan/" + j.token; })
+        .catch(function (e) { go.disabled = false; $("ksem").textContent = e.message; });
+    });
+  }
+  cartSync();
+
   /* ---------- katalog: 8 kartu dari server; daftar lengkap dimuat saat dicari atau "Lihat semua", lalu ditampilkan bertahap ---------- */
   var grid = $("ksgrid");
   if (grid) {
@@ -31,8 +84,8 @@
       return a + (jml > 0 ? " 5 soal latihan gratis." : "");
     }
     function cardHtml(m) {
-      var kode = m[0], jenis = m[1], nama = m[2], slug = m[3], per = m[4], jml = m[5];
-      return '<a class="ks-card" href="/ruangakademikut/kisi-kisi/' + esc(slug) + '"><div class="ks-cover' + (jenis === "Uraian" ? " u" : "") + '"><span class="ks-chip">KISI-KISI</span><div class="ks-ct">' + esc(nama) + '</div><div class="ks-by"><span>Catatan Akademik</span><span>catatanakademik.com</span></div></div><div class="ks-body"><span class="ks-pill">' + esc(kode) + (jenis ? " · " + esc(jenis) : "") + "</span><h3>Kisi-kisi " + esc(nama) + "</h3><p>" + ket(kode, jenis, nama, per, jml) + '</p><div class="ks-meta">Periode ' + esc(per) + (jml > 0 ? " · 5 soal gratis" : "") + '</div><span class="ks-rd">' + (jml > 0 ? "Latihan" : "Lihat") + " →</span></div></a>";
+      var kode = m[0], jenis = m[1], nama = m[2], slug = m[3], per = m[4], jml = m[5], hrg = m[6] || 0;
+      return '<a class="ks-card" href="/ruangakademikut/kisi-kisi/' + esc(slug) + '"><div class="ks-cover' + (jenis === "Uraian" ? " u" : "") + '"><span class="ks-chip">KISI-KISI</span><div class="ks-ct">' + esc(nama) + '</div><div class="ks-by"><span>Catatan Akademik</span><span>catatanakademik.com</span></div></div><div class="ks-body"><span class="ks-pill">' + esc(kode) + (jenis ? " · " + esc(jenis) : "") + "</span><h3>Kisi-kisi " + esc(nama) + "</h3><p>" + ket(kode, jenis, nama, per, jml) + '</p><div class="ks-meta">Periode ' + esc(per) + (jml > 0 ? " · 5 soal gratis" : "") + '</div><span class="ks-rd">' + (jml > 0 ? "Latihan" : "Lihat") + ' →</span><button type="button" class="ks-add" data-s="' + esc(slug) + '" data-k="' + esc(kode) + '" data-n="' + esc(nama) + '" data-h="' + hrg + '">+ Keranjang</button></div></a>';
     }
     function ensure() {
       if (all) return Promise.resolve(all);
@@ -42,10 +95,10 @@
     var moreBtn = more && more.querySelector("button");
     function draw() {
       var t = (q.value || "").trim().toLowerCase();
-      if (!t && mode === "first") { grid.innerHTML = firstHtml; none.hidden = true; if (more) { more.hidden = false; moreBtn.textContent = "Lihat semua " + String(total).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " mata kuliah"; } return; }
+      if (!t && mode === "first") { grid.innerHTML = firstHtml; cartSync(); none.hidden = true; if (more) { more.hidden = false; moreBtn.textContent = "Lihat semua " + String(total).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " mata kuliah"; } return; }
       ensure().then(function (items) {
         var hit = t ? items.filter(function (m) { return (m[0] + " " + m[2]).toLowerCase().indexOf(t) >= 0; }) : items;
-        grid.innerHTML = hit.slice(0, shown).map(cardHtml).join("");
+        grid.innerHTML = hit.slice(0, shown).map(cardHtml).join(""); cartSync();
         none.hidden = hit.length > 0 || !t;
         if (more) { more.hidden = hit.length <= shown; moreBtn.textContent = "Muat lebih banyak (" + String(hit.length - shown).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " lagi)"; }
       }).catch(function () {});
@@ -72,6 +125,10 @@
       $("kshasil").textContent = benar + " dari " + d.soal.length + " benar" + (kosong ? " (" + kosong + " belum dijawab)" : "") + ". " + (benar === d.soal.length ? "Mantap, tinggal ambil kisi-kisi lengkapnya." : "Bagian yang salah itu yang perlu diulang.");
     });
 
+    /* tambah ke keranjang */
+    var pay = $("kspay");
+    if (pay) { var ab = document.createElement("button"); ab.type = "button"; ab.className = "ks-add"; ab.dataset.s = d.slug; ab.dataset.k = d.kode || ""; ab.dataset.n = d.nama; ab.dataset.h = d.harga; ab.style.marginLeft = "8px"; ab.textContent = "+ Keranjang"; pay.insertAdjacentElement("afterend", ab); cartSync(); }
+
     /* bayar QRIS */
     $("kspay").addEventListener("click", function () {
       var disc = null;
@@ -82,7 +139,7 @@
       wire(m, "#kspk", function () {
         var kode = $("ksvc").value.trim(), vm = $("ksvm"); vm.className = "ks-msg"; vm.textContent = "";
         if (!kode) { disc = null; $("kstt").textContent = rp(d.harga); return; }
-        api("/ms/kisi/voucher?slug=" + encodeURIComponent(d.slug) + "&wa=" + encodeURIComponent($("kswa").value) + "&kode=" + encodeURIComponent(kode)).then(function (j) { disc = kode; vm.className = "ks-msg good"; vm.textContent = "Voucher dipakai: potongan " + j.pct + "%"; $("kstt").textContent = rp(j.total); })
+        api("/ms/kisi/voucher?slug=" + encodeURIComponent(d.slug) + "&wa=" + encodeURIComponent($("kswa").value) + "&kode=" + encodeURIComponent(kode)).then(function (j) { disc = kode; vm.className = "ks-msg good"; vm.textContent = "Voucher dipakai: potongan " + (j.nominal ? rp(j.potongan) : j.pct + "%"); $("kstt").textContent = rp(j.total); })
           .catch(function (e) { disc = null; vm.className = "ks-msg bad"; vm.textContent = e.message; $("kstt").textContent = rp(d.harga); });
       });
       var go = wire(m, "#ksgo", function () {
@@ -120,19 +177,27 @@
     var LB = { menunggu_bayar: "Menunggu pembayaran", menunggu_konfirmasi: "Menunggu konfirmasi admin", lunas: "Pembayaran dikonfirmasi", terkirim: "Selesai, file sudah diambil", dibatalkan: "Dibatalkan" };
     var load = function () {
       api("/ms/kisi/pesanan/" + encodeURIComponent(token), { cache: "no-store" }).then(function (o) {
-        var h = '<p><span class="ks-st' + (o.status === "terkirim" || o.status === "lunas" ? " d" : "") + '">' + esc(LB[o.status] || o.status) + "</span></p><h2 style=\"margin:10px 0 4px\">" + esc(o.mk.nama) + '</h2><p class="ks-sub">' + esc(o.id) + " · WhatsApp " + esc(o.wa) + "</p>";
+        var h = '<p><span class="ks-st' + (o.status === "terkirim" || o.status === "lunas" ? " d" : "") + '">' + esc(LB[o.status] || o.status) + "</span></p><h2 style=\"margin:10px 0 4px\">" + esc(o.items && o.items.length > 1 ? o.items.length + " mata kuliah" : o.mk.nama) + '</h2>' + (o.items && o.items.length > 1 ? '<ul class="ks-sub" style="margin:4px 0 6px;padding-left:18px">' + o.items.map(function (x) { return "<li>" + esc(x.kode) + " " + esc(x.nama) + " · " + rp(x.harga) + "</li>"; }).join("") + "</ul>" : "") + '<p class="ks-sub">' + esc(o.id) + " · WhatsApp " + esc(o.wa) + "</p>";
         h += '<div class="ks-tot" style="max-width:420px"><span>Total bayar</span><b>' + rp(o.total) + "</b></div>";
         if (o.potongan) h += '<p class="ks-sub sm">Harga ' + rp(o.harga) + ", potongan voucher " + rp(o.potongan) + (o.kode_unik ? ", kode unik " + o.kode_unik : "") + ".</p>"; else if (o.kode_unik) h += '<p class="ks-sub sm">Termasuk kode unik ' + o.kode_unik + ".</p>";
         if (o.status === "menunggu_bayar") {
           h += (o.hasQris ? '<img class="ks-qr" alt="QRIS pembayaran Catatan Akademik" src="/ms/parafrase/qris?v=' + Date.now() + '" style="margin-left:0">' : '<p class="ks-msg bad">QRIS belum dipasang. Hubungi admin untuk nomor tujuan pembayaran.</p>') + (o.ditolak ? '<p class="ks-msg bad">Bukti sebelumnya ditolak: ' + esc(o.ditolak) + '. Unggah ulang.</p>' : '') + '<p class="ks-sub">Bayar tepat ' + rp(o.total) + ' lewat QRIS <b id="kscd" data-b="' + (o.batas || 0) + '"></b>, lalu unggah foto bukti bayarnya (screenshot dari m-banking atau e-wallet). Tanpa foto, pesanan tidak bisa dikonfirmasi.</p><p><input type="file" id="ksbf" accept="image/jpeg,image/png,image/webp"></p><button class="ks-btn" id="ksbayar" type="button">Kirim bukti bayar</button><div class="ks-msg bad" id="ksbm"></div>';
         } else if (o.status === "menunggu_konfirmasi") h += '<p class="ks-sub">Bukti bayar sudah diterima, admin sedang mengecek. Kamu juga dikabari lewat WhatsApp. ' + (o.ada_file ? 'Setelah dikonfirmasi, tombol unduh muncul di halaman ini.' : 'Setelah dikonfirmasi, chat admin lewat WhatsApp untuk menerima file.') + ' Simpan halaman ini untuk memantau statusnya.</p>';
         else if (o.status === "lunas" || o.status === "terkirim") {
-          if (o.ada_file) h += '<p class="ks-sub">Pembayaran sudah dikonfirmasi. File kisi-kisi lengkap siap diunduh.</p><a class="ks-btn" href="/ms/kisi/pesanan/' + encodeURIComponent(token) + '/file">Unduh kisi-kisi lengkap</a>';
-          else { var txt = "Halo admin, saya sudah bayar Kisi-kisi " + o.mk.nama + " (" + o.id + "). Mohon dikirim file lengkapnya."; h += '<p class="ks-sub">Pembayaran sudah dikonfirmasi. File untuk mata kuliah ini dikirim lewat chat admin.</p>' + (o.admin_wa ? '<a class="ks-btn" target="_blank" rel="noopener" href="https://wa.me/' + o.admin_wa + '?text=' + encodeURIComponent(txt) + '">Chat admin di WhatsApp</a>' : '<p class="ks-msg bad">Nomor admin belum diatur. Hubungi admin lewat kontak di situs.</p>'); }
+          var its = o.items || [], manual = its.filter(function (x) { return !x.ada_file; }), nm = manual.length ? manual : its;
+          if (its.length - manual.length > 0) h += '<p class="ks-sub">Pembayaran sudah dikonfirmasi. Tekan tombol di bawah untuk mengunduh file kisi-kisi lengkapnya.</p><div class="ks-dl">' + its.map(function (x, i) { return x.ada_file ? '<div class="ks-dli" data-i="' + i + '"></div>' : ""; }).join("") + "</div>";
+          else h += '<p class="ks-sub">Pembayaran sudah dikonfirmasi.</p>';
+          if (manual.length) { var txt = "Halo admin, saya sudah bayar Kisi-kisi " + nm.map(function (x) { return x.nama; }).join(", ") + " (" + o.id + "). Mohon dikirim file lengkapnya."; h += '<p class="ks-sub">' + (its.length > manual.length ? "File " + manual.map(function (x) { return x.kode; }).join(", ") + " dikirim" : "File untuk mata kuliah ini dikirim") + ' lewat chat admin.</p>' + (o.admin_wa ? '<a class="ks-btn" target="_blank" rel="noopener" href="https://wa.me/' + o.admin_wa + '?text=' + encodeURIComponent(txt) + '">Chat admin di WhatsApp</a>' : '<p class="ks-msg bad">Nomor admin belum diatur. Hubungi admin lewat kontak di situs.</p>'); }
         }
         else if (o.status === "dibatalkan") h += '<p class="ks-sub">Pesanan ini sudah dibatalkan (tidak dibayar dalam 10 menit atau dibatalkan admin). Sudah terlanjur bayar? Hubungi admin. Buat pesanan baru dari <a href="/ruangakademikut/kisi-kisi/' + esc(o.mk.slug) + '">halaman mata kuliahnya</a>.</p>';
         h += '<p class="ks-sub sm">Terkendala, mau konfirmasi, atau ada pertanyaan? Hubungi admin: <a target="_blank" rel="noopener" href="https://wa.me/' + (o.admin_wa || "6285722227544") + '">085722227544 (WhatsApp)</a>.</p>';
+        h += '<a class="ks-call" href="https://wa.me/6285722227544?text=Halo%20admin%2C%20saya%20mau%20tanya%20pesanan%20kisi-kisi." target="_blank" rel="noopener"><span class="ks-call-sl"><svg class="ks-call-ar" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.5"/><circle cx="10" cy="12" r="1.5"/><circle cx="14" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/><circle cx="14" cy="8" r="1.5"/><circle cx="10" cy="4" r="1.5"/><circle cx="14" cy="16" r="1.5"/><circle cx="10" cy="20" r="1.5"/></svg><svg class="ks-call-ph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.05 5 A 5 5 0 0 1 19 8.95"/><path d="M15.05 1 A 9 9 0 0 1 23 8.94"/><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span><span class="ks-call-tx">Ada kendala? Tanya admin</span></a>';
         ps.innerHTML = h;
+        [].forEach.call(ps.querySelectorAll(".ks-dli[data-i]"), function (host) {
+          var x = o.items[+host.dataset.i], url = "/ms/kisi/pesanan/" + encodeURIComponent(token) + "/file" + (o.items.length > 1 ? "/" + encodeURIComponent(x.slug) : "");
+          if (!window.Parachute) { host.innerHTML = '<a class="ks-btn" href="' + url + '">Unduh ' + esc(x.kode) + "</a>"; return; }
+          window.Parachute.mount(host, { fileName: x.kode + " " + x.nama, accent: "#ff8a3d", size: "200px", job: window.Parachute.download(url, x.file || x.kode), onError: function (e) { toast(e.message || "Unduhan gagal"); } });
+        });
         var cd = $("kscd"); if (cd && +cd.dataset.b) { var tick = function () { var m = Math.max(0, +cd.dataset.b - Date.now()); if (!m) { clearInterval(iv); load(); return; } cd.textContent = "(sisa waktu " + Math.floor(m / 60000) + ":" + ("0" + Math.floor(m % 60000 / 1000)).slice(-2) + ", lewat itu pesanan batal otomatis)"; }, iv = setInterval(tick, 1000); tick(); }
         var bb = $("ksbayar"); if (bb) bb.addEventListener("click", function () {
           var f = $("ksbf").files[0], m = $("ksbm"); m.textContent = "";

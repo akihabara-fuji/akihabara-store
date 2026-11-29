@@ -379,6 +379,13 @@ const MIGRATIONS = [
   db => {
     for (const c of ["proof_path TEXT", "proof_hash TEXT", "proof_at INTEGER", "reject_note TEXT"]) db.exec("ALTER TABLE kisi_pesanan ADD COLUMN " + c);
   },
+  /* Kisi-kisi: keranjang. Satu pesanan boleh berisi beberapa mata kuliah; mk_id di kisi_pesanan tetap menyimpan item pertama (pesanan lama tanpa baris di sini dianggap satu item). */
+  db => {
+    db.exec("CREATE TABLE IF NOT EXISTS kisi_item (pesanan_id TEXT NOT NULL, mk_id INTEGER NOT NULL, harga INTEGER NOT NULL, potongan INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (pesanan_id, mk_id))");
+    /* Voucher potongan nominal (rupiah per mata kuliah). Kolom nominal > 0 berarti potongan tetap, pct diabaikan. Kode promo umum CATATANUAS: Rp15.000 per MK, berlaku semua MK. */
+    db.exec("ALTER TABLE kisi_voucher ADD COLUMN nominal INTEGER NOT NULL DEFAULT 0");
+    db.prepare("INSERT OR IGNORE INTO kisi_voucher(code,pct,nominal,kuota,aktif,created_at) VALUES('CATATANUAS',0,15000,10000,1,?)").run(Date.now());
+  },
 ];
 
 

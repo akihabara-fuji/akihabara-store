@@ -57,6 +57,13 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
   const list = () => db.prepare("SELECT id,kode,nama,jenis,periode,slug,harga,tampil,file_path,created_at,json_array_length(soal) AS jml FROM kisi_mk WHERE tampil=1 ORDER BY id").all().map(mkRow);
   const bySlug = slug => db.prepare("SELECT * FROM kisi_mk WHERE slug=? AND tampil=1").get(String(slug || ""));
   const soalOf = r => { try { return JSON.parse(r.soal || "[]"); } catch { return []; } };
+  /* Isi pesanan: baris kisi_item bila ada (keranjang), kalau tidak satu MK dari kisi_pesanan.mk_id (pesanan lama). */
+  const itemsOf = o => {
+    const r = db.prepare("SELECT m.*, i.harga AS i_harga, i.potongan AS i_pot FROM kisi_item i JOIN kisi_mk m ON m.id=i.mk_id WHERE i.pesanan_id=? ORDER BY m.id").all(o.id);
+    return r.length ? r : [Object.assign({}, db.prepare("SELECT * FROM kisi_mk WHERE id=?").get(o.mk_id), { i_harga: o.harga, i_pot: o.potongan })];
+  };
+  const namaItems = o => itemsOf(o).map(m => m.nama).join(", ");
+  const MAX_KERANJANG = 10;
 
   /* Voucher sah bila aktif, belum habis kuota, belum lewat masa, cocok MK dan nomor WA bila dibatasi. */
   function voucherCek(code, mk, wa, now = Date.now()) {
@@ -66,19 +73,19 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
     if (!v || !v.aktif) return { ok: false, error: "Kode tidak berlaku." };
     if (v.terpakai >= v.kuota) return { ok: false, error: "Kuota voucher sudah habis." };
     if (v.berlaku_sampai && v.berlaku_sampai < now) return { ok: false, error: "Voucher sudah kedaluwarsa." };
-    if (mk && !mk.file_path) return { ok: false, error: "Voucher hanya berlaku untuk kisi-kisi yang file lengkapnya sudah tersedia." };
+    if (mk && !mk.file_path && !(v.nominal > 0)) return { ok: false, error: "Voucher hanya berlaku untuk kisi-kisi yang file lengkapnya sudah tersedia." };
     if (v.mk_id && mk && v.mk_id !== mk.id) return { ok: false, error: "Voucher ini untuk mata kuliah lain." };
     if (v.wa && wa && v.wa !== wa) return { ok: false, error: "Voucher ini terikat ke nomor WhatsApp lain." };
     return { ok: true, v };
   }
-  const potongan = (harga, pct) => Math.min(harga, Math.round(harga * pct / 100));
+  const potongan = (harga, pct, nominal) => Math.min(harga, nominal > 0 ? nominal : Math.round(harga * pct / 100));
 
   /* Pesanan belum dibayar lewat 24 jam dibatalkan dan voucher dikembalikan. */
   function expire(now = Date.now()) {
     const rows = db.prepare("SELECT id, token, wa, voucher_code FROM kisi_pesanan WHERE status='menunggu_bayar' AND proof_path IS NULL AND created_at<?").all(now - EXPIRE_MS);
     for (const r of rows) {
       release(r, "dibatalkan");
-      const mk = db.prepare("SELECT m.nama FROM kisi_pesanan o JOIN kisi_mk m ON m.id=o.mk_id WHERE o.id=?").get(r.id) || {};
+      const mk = { nama: namaItems(db.prepare("SELECT * FROM kisi_pesanan WHERE id=?").get(r.id) || { id: r.id }) };
       notif("kedaluwarsa", r, r.wa, `Halo, pesanan ${r.id} (Kisi-kisi ${mk.nama || ""}) dibatalkan otomatis karena belum dibayar dalam 10 menit. Kalau masih butuh, buat pesanan baru di ${siteUrl()}/kisi-kisi. Sudah terlanjur bayar? Hubungi admin dengan menyebut ID pesanan.${foot()}`, now);
     }
     return rows.length;
@@ -91,35 +98,49 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
   }
 
   /* ---------- API publik ---------- */
-  app.get("/ms/kisi/list", (req, res) => { res.set("Cache-Control", "public, max-age=60"); res.json({ items: list().map(m => [m.kode, m.jenis, m.nama, m.slug, m.periode, m.jml_soal]) }); });
+  app.get("/ms/kisi/list", (req, res) => { res.set("Cache-Control", "public, max-age=60"); res.json({ items: list().map(m => [m.kode, m.jenis, m.nama, m.slug, m.periode, m.jml_soal, m.harga]) }); });
 
   app.get("/ms/kisi/mk/:slug", (req, res) => {
     const r = bySlug(req.params.slug); if (!r) return res.status(404).json({ error: "Mata kuliah tidak ditemukan." });
     res.set("Cache-Control", "public, max-age=10"); res.json({ mk: mkRow(r), soal: soalOf(r) });
   });
 
+  /* Keranjang: daftar slug (maksimal 10, tanpa duplikat) -> baris MK. Voucher berlaku untuk item yang memenuhi syaratnya saja. */
+  const cartMk = raw => {
+    const slugs = [...new Set((Array.isArray(raw) ? raw : String(raw || "").split(",")).map(x => String(x || "").trim()).filter(Boolean))];
+    if (!slugs.length) throw bad(400, "Keranjang kosong.");
+    if (slugs.length > MAX_KERANJANG) throw bad(400, `Maksimal ${MAX_KERANJANG} mata kuliah per pesanan.`);
+    return slugs.map(sl => bySlug(sl) || (() => { throw bad(404, "Ada mata kuliah yang tidak ditemukan."); })());
+  };
+  function hitung(mks, code, wa, now) {
+    let v = null, first = null; const pots = mks.map(() => 0);
+    if (String(code || "").trim()) {
+      mks.forEach((m, i) => { const r = voucherCek(code, m, wa, now); if (r.ok) { v = r.v; pots[i] = potongan(m.harga, r.v.pct, r.v.nominal); } else if (!first) first = r.error; });
+      if (!v) throw bad(400, first || "Kode tidak berlaku.");
+    }
+    const harga = mks.reduce((a, m) => a + m.harga, 0), pot = pots.reduce((a, x) => a + x, 0);
+    return { v, pots, harga, pot, base: harga - pot };
+  }
   app.get("/ms/kisi/voucher", (req, res) => {
     res.set("Cache-Control", "no-store");
     const now = Date.now(); if (limited("vc:" + hashIp(req.ip), 30, now, 600e3)) return res.status(429).json({ error: "Terlalu sering mencoba. Tunggu sebentar." });
-    const mk = bySlug(req.query.slug); if (!mk) return res.status(404).json({ error: "Mata kuliah tidak ditemukan." });
-    const wa = wa62(req.query.wa), r = voucherCek(req.query.kode, mk, wa);
-    if (!r.ok) return res.status(400).json({ error: r.error });
-    res.json({ ok: true, pct: r.v.pct, potongan: potongan(mk.harga, r.v.pct), total: mk.harga - potongan(mk.harga, r.v.pct) });
+    try {
+      const mks = cartMk(req.query.slugs || req.query.slug), r = hitung(mks, req.query.kode || " ", wa62(req.query.wa), now);
+      res.json({ ok: true, pct: r.v.pct, nominal: r.v.nominal || 0, potongan: r.pot, total: r.base });
+    } catch (e) { fail(res, e); }
   });
 
-  /* Buat pesanan: harga dari server, voucher diperiksa ulang, kode unik agar transfer mudah dicocokkan. */
+  /* Buat pesanan: harga dari server, voucher diperiksa ulang, kode unik agar transfer mudah dicocokkan. Satu pesanan boleh berisi beberapa MK (keranjang). */
   app.post("/ms/kisi/pesan", json, (req, res) => {
     if (!guardPost(req, res)) return;
     try {
       const now = Date.now(); if (limited("ps:" + hashIp(req.ip), 12, now)) throw bad(429, "Terlalu banyak pesanan dari jaringan ini. Coba lagi nanti.");
-      const b = req.body || {}, mk = bySlug(b.slug); if (!mk) throw bad(404, "Mata kuliah tidak ditemukan.");
+      const b = req.body || {}, mks = cartMk(b.slugs || b.slug);
       const wa = wa62(b.wa); if (!wa) throw bad(400, "Nomor WhatsApp tidak valid.");
       if (db.prepare("SELECT COUNT(*) n FROM kisi_pesanan WHERE wa=? AND status IN ('menunggu_bayar','menunggu_konfirmasi')").get(wa).n >= 3) throw bad(429, "Masih ada 3 pesanan yang belum selesai dibayar.");
       expire(now);
       const out = db.transaction(() => {
-        let v = null, pot = 0;
-        if (String(b.voucher || "").trim()) { const r = voucherCek(b.voucher, mk, wa, now); if (!r.ok) throw bad(400, r.error); v = r.v; pot = potongan(mk.harga, v.pct); }
-        const base = mk.harga - pot, cfg = settings.getAll();
+        const h = hitung(mks, b.voucher, wa, now), v = h.v, base = h.base, cfg = settings.getAll();
         let uc = 0;
         if (cfg.unique_code_enabled) {
           const taken = new Set(db.prepare("SELECT total FROM kisi_pesanan WHERE status IN ('menunggu_bayar','menunggu_konfirmasi')").all().map(x => x.total));
@@ -128,7 +149,9 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
         }
         const seq = db.prepare("SELECT COALESCE(MAX(CAST(SUBSTR(id,4) AS INTEGER)),1000)+1 n FROM kisi_pesanan").get().n;
         const id = "KS-" + seq, token = crypto.randomBytes(24).toString("base64url");
-        db.prepare("INSERT INTO kisi_pesanan(id,token,mk_id,wa,harga,voucher_code,potongan,unique_code,total,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,'menunggu_bayar',?)").run(id, token, mk.id, wa, mk.harga, v ? v.code : null, pot, uc, base + uc, now);
+        db.prepare("INSERT INTO kisi_pesanan(id,token,mk_id,wa,harga,voucher_code,potongan,unique_code,total,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,'menunggu_bayar',?)").run(id, token, mks[0].id, wa, h.harga, v ? v.code : null, h.pot, uc, base + uc, now);
+        const ii = db.prepare("INSERT INTO kisi_item(pesanan_id,mk_id,harga,potongan) VALUES(?,?,?,?)");
+        mks.forEach((m, i) => ii.run(id, m.id, m.harga, h.pots[i]));
         if (v) { const u = db.prepare("UPDATE kisi_voucher SET terpakai=terpakai+1 WHERE code=? AND terpakai<kuota").run(v.code); if (!u.changes) throw bad(400, "Kuota voucher sudah habis."); }
         return { id, token, total: base + uc };
       })();
@@ -136,24 +159,29 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
     } catch (e) { fail(res, e); }
   });
 
-  const pubOrder = (o, mk, cfg) => ({ id: o.id, status: o.status, wa: "•••" + o.wa.slice(-4), mk: { kode: mk.kode, nama: mk.nama, slug: mk.slug }, harga: o.harga, potongan: o.potongan, kode_unik: o.unique_code, total: o.total, voucher: o.voucher_code || null, hasQris: !!cfg.qris_image_path, ada_file: !!mk.file_path, admin_wa: String(cfg.admin_wa_number || "").replace(/\D/g, "").replace(/^0/, "62") || ADMIN_DEF, merchant: cfg.qris_merchant_name, dibuat: o.created_at, batas: o.status === "menunggu_bayar" && !o.proof_path ? o.created_at + EXPIRE_MS : null, ada_bukti: !!o.proof_path, ditolak: o.status === "menunggu_bayar" && o.reject_note ? o.reject_note : null });
+  const pubOrder = (o, items, cfg) => ({ id: o.id, status: o.status, wa: "•••" + o.wa.slice(-4), mk: { kode: items[0].kode, nama: items.length > 1 ? items.length + " mata kuliah" : items[0].nama, slug: items[0].slug }, items: items.map(m => ({ kode: m.kode, nama: m.nama, slug: m.slug, harga: m.i_harga, ada_file: !!m.file_path, file: m.file_name || null })), harga: o.harga, potongan: o.potongan, kode_unik: o.unique_code, total: o.total, voucher: o.voucher_code || null, hasQris: !!cfg.qris_image_path, ada_file: items.every(m => !!m.file_path), admin_wa: String(cfg.admin_wa_number || "").replace(/\D/g, "").replace(/^0/, "62") || ADMIN_DEF, merchant: cfg.qris_merchant_name, dibuat: o.created_at, batas: o.status === "menunggu_bayar" && !o.proof_path ? o.created_at + EXPIRE_MS : null, ada_bukti: !!o.proof_path, ditolak: o.status === "menunggu_bayar" && o.reject_note ? o.reject_note : null });
+  const orderOf = t => /^[\w-]{20,60}$/.test(t) ? db.prepare("SELECT * FROM kisi_pesanan WHERE token=?").get(t) : null;
   app.get("/ms/kisi/pesanan/:token", (req, res) => {
     res.set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }); try { expire(); } catch {}
-    const o = /^[\w-]{20,60}$/.test(req.params.token) ? db.prepare("SELECT * FROM kisi_pesanan WHERE token=?").get(req.params.token) : null;
+    const o = orderOf(req.params.token);
     if (!o) return res.status(404).json({ error: "Pesanan tidak ditemukan." });
-    res.json(pubOrder(o, db.prepare("SELECT * FROM kisi_mk WHERE id=?").get(o.mk_id), settings.getAll()));
+    res.json(pubOrder(o, itemsOf(o), settings.getAll()));
   });
-  /* Unduh file lengkap: hanya setelah admin mengonfirmasi pembayaran. Pertama kali diunduh, pesanan otomatis jadi Terkirim. */
-  app.get("/ms/kisi/pesanan/:token/file", (req, res) => {
+  /* Unduh file lengkap: hanya setelah admin mengonfirmasi pembayaran. Pertama kali diunduh, pesanan otomatis jadi Terkirim.
+     Pesanan satu MK: /file. Keranjang: /file/:slug per mata kuliah. */
+  const unduh = (req, res) => {
     res.set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
-    const o = /^[\w-]{20,60}$/.test(req.params.token) ? db.prepare("SELECT * FROM kisi_pesanan WHERE token=?").get(req.params.token) : null;
+    const o = orderOf(req.params.token);
     if (!o) return res.status(404).json({ error: "Pesanan tidak ditemukan." });
     if (!["lunas", "terkirim"].includes(o.status)) return res.status(403).json({ error: "File dibuka setelah pembayaran dikonfirmasi admin." });
-    const mk = db.prepare("SELECT * FROM kisi_mk WHERE id=?").get(o.mk_id);
-    if (!mk || !mk.file_path) return res.status(404).json({ error: "File belum tersedia. Hubungi admin lewat WhatsApp." });
+    const items = itemsOf(o), mk = req.params.slug ? items.find(m => m.slug === req.params.slug) : (items.length === 1 ? items[0] : null);
+    if (!mk) return res.status(404).json({ error: "Mata kuliah tidak ada di pesanan ini." });
+    if (!mk.file_path) return res.status(404).json({ error: "File belum tersedia. Hubungi admin lewat WhatsApp." });
     if (o.status === "lunas") db.prepare("UPDATE kisi_pesanan SET status='terkirim', sent_at=? WHERE id=?").run(Date.now(), o.id);
     res.download(priv("file", path.basename(mk.file_path)), mk.file_name || "kisi-kisi");
-  });
+  };
+  app.get("/ms/kisi/pesanan/:token/file", unduh);
+  app.get("/ms/kisi/pesanan/:token/file/:slug", unduh);
   /* Bukti bayar wajib: foto diunggah pelanggan, dire-encode (EXIF dibuang), dan admin mendapat WhatsApp otomatis. */
   const upBukti = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_SHOT, files: 1, fields: 2 } }).single("bukti");
   app.post("/ms/kisi/pesanan/:token/bukti", (req, res) => {
@@ -179,7 +207,7 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
         await fsp.writeFile(priv("bukti", rel), out, { mode: 0o600 });
         if (cur.proof_path) fsp.unlink(priv("bukti", path.basename(cur.proof_path))).catch(() => {});
         db.prepare("UPDATE kisi_pesanan SET proof_path=?, proof_hash=?, proof_at=?, reject_note=NULL, status='menunggu_konfirmasi', paid_claimed_at=COALESCE(paid_claimed_at,?) WHERE id=?").run(rel, hash, now, now, o.id);
-        const mk = db.prepare("SELECT kode, nama FROM kisi_mk WHERE id=?").get(o.mk_id) || {};
+        const mk = { kode: "", nama: namaItems(o) };
         notif("bukti_admin", o, adminWa(), `Bukti bayar masuk: ${o.id}\n${mk.kode || ""} ${mk.nama || ""}\nTotal ${rpf(o.total)} · WA ${o.wa}\nCek fotonya lalu konfirmasi di panel admin: ${siteUrl()}/admin/`, now);
         notif("bukti_diterima", o, o.wa, `Halo, bukti bayar pesanan ${o.id} (Kisi-kisi ${mk.nama || ""}) sudah kami terima dan sedang dicek admin. Kamu akan dikabari otomatis begitu dikonfirmasi. Pantau status: ${tautan(o)}${foot()}`, now);
         res.json({ ok: true, status: "menunggu_konfirmasi" });
@@ -224,9 +252,9 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
     const mks = db.prepare("SELECT * FROM kisi_mk ORDER BY id").all();
     res.json({
       mk: mks.map(r => ({ ...mkRow(r), soal: soalOf(r), file: r.file_name || null })),
-      voucher: db.prepare("SELECT code,pct,kuota,terpakai,berlaku_sampai,mk_id,wa,aktif,created_at FROM kisi_voucher ORDER BY created_at DESC LIMIT 200").all(),
+      voucher: db.prepare("SELECT code,pct,nominal,kuota,terpakai,berlaku_sampai,mk_id,wa,aktif,created_at FROM kisi_voucher ORDER BY created_at DESC LIMIT 200").all(),
       klaim: db.prepare("SELECT k.id,k.mk_id,m.nama mk_nama,k.wa,k.shots,k.status,k.voucher_code,k.note,k.created_at FROM kisi_klaim k JOIN kisi_mk m ON m.id=k.mk_id ORDER BY (k.status='baru') DESC, k.created_at DESC LIMIT 100").all().map(k => ({ ...k, shots: JSON.parse(k.shots).length })),
-      pesanan: db.prepare("SELECT o.id,o.mk_id,m.nama mk_nama,m.kode mk_kode,m.file_name,(o.proof_path IS NOT NULL) AS ada_bukti,o.proof_at,o.reject_note,o.wa,o.harga,o.voucher_code,o.potongan,o.total,o.status,o.created_at,o.paid_claimed_at,o.confirmed_at,o.sent_at FROM kisi_pesanan o JOIN kisi_mk m ON m.id=o.mk_id ORDER BY CASE o.status WHEN 'menunggu_konfirmasi' THEN 0 WHEN 'lunas' THEN 1 WHEN 'menunggu_bayar' THEN 2 ELSE 3 END, o.created_at DESC LIMIT 200").all(),
+      pesanan: db.prepare("SELECT o.id,o.mk_id,(SELECT group_concat(x.nama, ', ') FROM kisi_item i JOIN kisi_mk x ON x.id=i.mk_id WHERE i.pesanan_id=o.id) AS mk_gabung,(SELECT group_concat(x.kode, ', ') FROM kisi_item i JOIN kisi_mk x ON x.id=i.mk_id WHERE i.pesanan_id=o.id) AS kode_gabung,m.nama mk_nama,m.kode mk_kode,m.file_name,(o.proof_path IS NOT NULL) AS ada_bukti,o.proof_at,o.reject_note,o.wa,o.harga,o.voucher_code,o.potongan,o.total,o.status,o.created_at,o.paid_claimed_at,o.confirmed_at,o.sent_at FROM kisi_pesanan o JOIN kisi_mk m ON m.id=o.mk_id ORDER BY CASE o.status WHEN 'menunggu_konfirmasi' THEN 0 WHEN 'lunas' THEN 1 WHEN 'menunggu_bayar' THEN 2 ELSE 3 END, o.created_at DESC LIMIT 200").all().map(r => ({ ...r, mk_nama: r.mk_gabung || r.mk_nama, mk_kode: r.kode_gabung || r.mk_kode })),
     });
   });
   const A = (m, p, h) => app[m](p, requireAdmin, (req, res) => { try { h(req, res); } catch (e) { fail(res, e); } });
@@ -332,7 +360,7 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
         if (!o.proof_path && !(req.body && req.body.manual === true)) throw bad(409, "Belum ada foto bukti bayar dari pelanggan. Minta pelanggan mengunggah bukti, atau konfirmasi manual setelah mutasi dicek.");
         if (!o.proof_path) console.log("[kisi] konfirmasi manual tanpa bukti:", o.id);
         db.prepare("UPDATE kisi_pesanan SET status='lunas', confirmed_at=?, reject_note=NULL WHERE id=?").run(now, o.id);
-        const mk = db.prepare("SELECT nama, slug, file_path FROM kisi_mk WHERE id=?").get(o.mk_id);
+        const its = itemsOf(o), mk = { nama: its.map(m => m.nama).join(", "), slug: its[0].slug, file_path: its.every(m => m.file_path) ? "ada" : "" };
         notif("konfirmasi", o, o.wa, mk.file_path
           ? `Halo, pembayaran pesanan ${o.id} (Kisi-kisi ${mk.nama}) sudah dikonfirmasi. File lengkap siap diunduh di: ${tautan(o)}${foot()}`
           : `Halo, pembayaran pesanan ${o.id} (Kisi-kisi ${mk.nama}) sudah dikonfirmasi. File lengkap dikirim admin lewat chat WhatsApp ini. Status: ${tautan(o)}${foot()}`, now);

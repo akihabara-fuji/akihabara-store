@@ -79,7 +79,7 @@ get(){ curl -fsS --resolve "$1:443:127.0.0.1" "https://$1$2"; }
 has(){ local b; b=$(get "$1" "$2") || return 1; [[ "$b" == *"$3"* ]]; }
 CA="${CA_HOST:-catatanakademik.com}"
 for u in / /blog /sitemap.xml /robots.txt /admin/ /layanan /portal-ut /kalkulator-nilai-ut /ms/layanan/config /ms/galeri /buat-cv-ats /sampul-tugas /surat-lamaran /tracker-kelulusan /kalender-akademik /panduan-maba /kisi-kisi /kisi-kisi/spin4401-filologi /kisi-kisi/ekma4111-pengantar-bisnis/ /kisi-kisi/adbi4130-pengantar-administrasi-niaga /kisi-kisi/indeks/a /kisi-kisi/prodi/akuntansi-s1 /ms/kisi/list; do x=$(c $CA "$u"); echo "$CA$u $x"; [ "$x" = 200 ] || { [ "$x" = 301 ] && case "$u" in /buat-cv-ats|/surat-lamaran) true;; *) false;; esac; }; done
-for u in /ruangakademikut /ruangakademikut/layanan /ruangakademikut/assets/studio.js; do x=$(cl $CA "$u"); echo "portal CA ${u##*/} $x"; [ "$x" = 200 ]; done
+for u in /ruangakademikut /ruangakademikut/layanan /ruangakademikut/assets/studio.js /ruangakademikut/assets/parachute.js; do x=$(cl $CA "$u"); echo "portal CA ${u##*/} $x"; [ "$x" = 200 ]; done
 x=$(c $CA /ruangakademikut/audit); echo "portal CA audit $x"; [ "$x" = 200 ] || [ "$x" = 301 ]
 has $CA /sitemap.xml 'kisi-kisi/indeks/a</loc><lastmod>' || { echo "Sitemap tidak memuat indeks kisi-kisi"; false; }
 has $CA /sitemap.xml "kisi-kisi/prodi/akuntansi-s1</loc>" || { echo "Sitemap tidak memuat prodi kisi-kisi"; false; }

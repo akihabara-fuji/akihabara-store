@@ -2,8 +2,8 @@
 "use strict";
 const EH = v => String(v == null ? "" : v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const rp = n => "Rp" + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-const HEADX = '<link rel="stylesheet" href="/ruangakademikut/assets/kisi.css?v=12">';
-const FOOT = '<script src="/ruangakademikut/assets/kisi.js?v=4" defer></script>';
+const HEADX = '<link rel="stylesheet" href="/ruangakademikut/assets/kisi.css?v=13">';
+const FOOT = '<script src="/ruangakademikut/assets/parachute.js?v=1" defer></script><script src="/ruangakademikut/assets/kisi.js?v=5" defer></script>';
 
 const UP = require("./ut-prodi");
 
@@ -23,7 +23,7 @@ module.exports = function buildKisi(kisi) {
     ][vi(m.kode)];
     return a + (m.jml_soal > 0 ? " 5 soal latihan gratis." : "");
   };
-  const card = m => `<a class="ks-card" href="/ruangakademikut/kisi-kisi/${EH(m.slug)}" data-q="${EH((m.kode + " " + m.nama).toLowerCase())}"><div class="ks-cover${m.jenis === "Uraian" ? " u" : ""}"><span class="ks-chip">KISI-KISI</span><div class="ks-ct">${EH(m.nama)}</div><div class="ks-by"><span>Catatan Akademik</span><span>catatanakademik.com</span></div></div><div class="ks-body"><span class="ks-pill">${pill(m.kode, m.jenis)}</span><h3>Kisi-kisi ${EH(m.nama)}</h3><p>${ket(m)}</p><div class="ks-meta">Periode ${EH(m.periode)}${m.jml_soal > 0 ? " · 5 soal gratis" : ""}</div><span class="ks-rd">${m.jml_soal > 0 ? "Latihan" : "Lihat"} →</span></div></a>`;
+  const card = m => `<a class="ks-card" href="/ruangakademikut/kisi-kisi/${EH(m.slug)}" data-q="${EH((m.kode + " " + m.nama).toLowerCase())}"><div class="ks-cover${m.jenis === "Uraian" ? " u" : ""}"><span class="ks-chip">KISI-KISI</span><div class="ks-ct">${EH(m.nama)}</div><div class="ks-by"><span>Catatan Akademik</span><span>catatanakademik.com</span></div></div><div class="ks-body"><span class="ks-pill">${pill(m.kode, m.jenis)}</span><h3>Kisi-kisi ${EH(m.nama)}</h3><p>${ket(m)}</p><div class="ks-meta">Periode ${EH(m.periode)}${m.jml_soal > 0 ? " · 5 soal gratis" : ""}</div><span class="ks-rd">${m.jml_soal > 0 ? "Latihan" : "Lihat"} →</span><button type="button" class="ks-add" data-s="${EH(m.slug)}" data-k="${EH(m.kode)}" data-n="${EH(m.nama)}" data-h="${m.harga}">+ Keranjang</button></div></a>`;
 
   const FAQ = [
     ["Apa itu UAS UT?", "UAS adalah Ujian Akhir Semester di Universitas Terbuka. Ujian ini diikuti mahasiswa di akhir semester dan menjadi salah satu komponen nilai akhir mata kuliah. Bobot dan ketentuannya bisa berbeda tiap mata kuliah, jadi cek informasi resmi di ut.ac.id."],
@@ -52,7 +52,7 @@ module.exports = function buildKisi(kisi) {
     return {
       title: T, desc: D,
       canon: "/ruangakademikut/kisi-kisi", headx: HEADX + ld,
-      body: `<main class="wrap ks"><a class="ks-back" href="/" data-back>← Kembali</a><br><span class="ks-eb">Kisi-kisi UAS UT</span><h1>Kisi-kisi UAS UT &amp; <em>Latihan Soal</em> per Mata Kuliah</h1><p class="ks-lead">Ujian tinggal hitungan hari. Latihan dulu 5 soalnya. Pilih mata kuliahmu, coba soal latihan UAS UT gratis, lalu lihat bagian mana yang belum nempel.</p><input class="ks-s" id="ksq" type="search" placeholder="Cari kode atau nama mata kuliah" aria-label="Cari mata kuliah" autocomplete="off"><div class="ks-grid" id="ksgrid" data-max="8" data-n="${items.length}">${first.map(card).join("") || "<p>Belum ada mata kuliah.</p>"}</div><p class="ks-none" id="ksnone" hidden>Mata kuliah tidak ditemukan.</p>${items.length > 8 ? `<div class="ks-more" id="ksmore"><button class="ks-btn ghost" type="button">Lihat semua ${fmt(items.length)} mata kuliah</button></div>` : ""}${idx}${prodiSec()}${art}</main>${FOOT}`,
+      body: `<main class="wrap ks"><a class="ks-back" href="/" data-back>← Kembali</a><br><span class="ks-eb">Kisi-kisi UAS UT</span><h1>Kisi-kisi UAS UT &amp; <em>Latihan Soal</em> per Mata Kuliah</h1><p class="ks-lead">Ujian tinggal hitungan hari. Latihan dulu 5 soalnya. Pilih mata kuliahmu, coba soal latihan UAS UT gratis, lalu lihat bagian mana yang belum nempel.</p><a class="ks-call" href="https://wa.me/6285722227544?text=Halo%20admin%2C%20saya%20mau%20tanya%20kisi-kisi%20UAS%20UT." target="_blank" rel="noopener"><span class="ks-call-sl"><svg class="ks-call-ar" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.5"/><circle cx="10" cy="12" r="1.5"/><circle cx="14" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/><circle cx="14" cy="8" r="1.5"/><circle cx="10" cy="4" r="1.5"/><circle cx="14" cy="16" r="1.5"/><circle cx="10" cy="20" r="1.5"/></svg><svg class="ks-call-ph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.05 5 A 5 5 0 0 1 19 8.95"/><path d="M15.05 1 A 9 9 0 0 1 23 8.94"/><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span><span class="ks-call-tx">Bingung pilih? Tanya admin</span></a><input class="ks-s" id="ksq" type="search" placeholder="Cari kode atau nama mata kuliah" aria-label="Cari mata kuliah" autocomplete="off"><div class="ks-grid" id="ksgrid" data-max="8" data-n="${items.length}">${first.map(card).join("") || "<p>Belum ada mata kuliah.</p>"}</div><p class="ks-none" id="ksnone" hidden>Mata kuliah tidak ditemukan.</p>${items.length > 8 ? `<div class="ks-more" id="ksmore"><button class="ks-btn ghost" type="button">Lihat semua ${fmt(items.length)} mata kuliah</button></div>` : ""}${idx}${prodiSec()}${art}</main>${FOOT}`,
     };
   }
 
