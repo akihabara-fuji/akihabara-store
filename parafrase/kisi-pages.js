@@ -2,7 +2,7 @@
 "use strict";
 const EH = v => String(v == null ? "" : v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const rp = n => "Rp" + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-const HEADX = '<link rel="stylesheet" href="/ruangakademikut/assets/kisi.css?v=10">';
+const HEADX = '<link rel="stylesheet" href="/ruangakademikut/assets/kisi.css?v=11">';
 const FOOT = '<script src="/ruangakademikut/assets/kisi.js?v=4" defer></script>';
 
 module.exports = function buildKisi(kisi) {
@@ -21,7 +21,7 @@ module.exports = function buildKisi(kisi) {
     ][vi(m.kode)];
     return a + (m.jml_soal > 0 ? " 5 soal latihan gratis." : "");
   };
-  const card = m => `<a class="ks-card" href="/ruangakademikut/kisi-kisi/${EH(m.slug)}" data-q="${EH((m.kode + " " + m.nama).toLowerCase())}"><div class="ks-cover${m.jenis === "Uraian" ? " u" : ""}"><span class="ks-chip">KISI-KISI</span><img class="ks-ut" src="/ruangakademikut/assets/ut-logo-kisi.png" alt="Logo Universitas Terbuka" width="52" height="41" loading="lazy"><div class="ks-ct">${EH(m.nama)}</div><div class="ks-by"><span>Catatan Akademik</span><span>catatanakademik.com</span></div></div><div class="ks-body"><span class="ks-pill">${pill(m.kode, m.jenis)}</span><h3>Kisi-kisi ${EH(m.nama)}</h3><p>${ket(m)}</p><div class="ks-meta">Periode ${EH(m.periode)}${m.jml_soal > 0 ? " · 5 soal gratis" : ""}</div><span class="ks-rd">${m.jml_soal > 0 ? "Latihan" : "Lihat"} →</span></div></a>`;
+  const card = m => `<a class="ks-card" href="/ruangakademikut/kisi-kisi/${EH(m.slug)}" data-q="${EH((m.kode + " " + m.nama).toLowerCase())}"><div class="ks-cover${m.jenis === "Uraian" ? " u" : ""}"><span class="ks-chip">KISI-KISI</span><div class="ks-ct">${EH(m.nama)}</div><div class="ks-by"><span>Catatan Akademik</span><span>catatanakademik.com</span></div></div><div class="ks-body"><span class="ks-pill">${pill(m.kode, m.jenis)}</span><h3>Kisi-kisi ${EH(m.nama)}</h3><p>${ket(m)}</p><div class="ks-meta">Periode ${EH(m.periode)}${m.jml_soal > 0 ? " · 5 soal gratis" : ""}</div><span class="ks-rd">${m.jml_soal > 0 ? "Latihan" : "Lihat"} →</span></div></a>`;
 
   const FAQ = [
     ["Apa itu UAS UT?", "UAS adalah Ujian Akhir Semester di Universitas Terbuka. Ujian ini diikuti mahasiswa di akhir semester dan menjadi salah satu komponen nilai akhir mata kuliah. Bobot dan ketentuannya bisa berbeda tiap mata kuliah, jadi cek informasi resmi di ut.ac.id."],

@@ -74,5 +74,13 @@
 .ks-ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}.ks-ul a{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:12px;border:1px solid var(--border,rgba(127,127,127,.3));text-decoration:none;color:inherit}.ks-ul a:hover{border-color:var(--accent,#ffcc00)}.ks-ul span{font-size:12px;opacity:.65}
 .ks-art{margin:44px 0 0;max-width:760px}.ks-art h3{font-size:17px;margin:22px 0 6px}.ks-art p{margin:0;line-height:1.7;opacity:.85}
 
-.ks-ut{position:absolute;top:10px;right:10px;z-index:2;height:41px;width:auto;background:#fff;border-radius:10px;padding:4px 7px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+/* Sampul kartu: logo UT sebagai latar, teks biru tua di sisi kiri agar tidak bertabrakan dengan logo */
+.ks-cover{background:#fff url(/ruangakademikut/assets/ut-logo-kisi.png) no-repeat right 14px center/46% auto;border-bottom:1px solid #e3e8f2}
+.ks-cover.u{background:#fff8ec url(/ruangakademikut/assets/ut-logo-kisi.png) no-repeat right 14px center/46% auto}
+.ks-cover:after{display:none}
+.ks-cover .ks-chip{background:#1e4598;color:#fff}
+.ks-cover.u .ks-chip{background:#c2410c}
+.ks-cover .ks-ct{color:#14307a;max-width:52%}
+.ks-cover .ks-by{color:#3b4f86}
+.ks-cover .ks-by span:last-child{display:none}
 .ks-ut2{float:right;height:51px;width:auto;margin:0 0 8px 12px;background:#fff;border-radius:12px;padding:5px 8px;box-shadow:0 1px 6px rgba(0,0,0,.18)}
