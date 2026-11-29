@@ -94,16 +94,16 @@
 
     /* klaim voucher */
     if ($("ksklaim")) $("ksklaim").addEventListener("click", function () {
-      var m = modal('<h3>Klaim voucher 50%</h3><ol class="ks-steps"><li>Bagikan link halaman ini ke 5 grup berbeda.</li><li>Screenshot tiap grup: nama grup dan link harus terlihat.</li><li>Unggah 5 screenshot di bawah.</li><li>Admin cek. Kalau valid, kode dikirim ke WhatsApp-mu.</li></ol>'
+      var m = modal('<h3>Klaim voucher 50%</h3><ol class="ks-steps"><li>Bagikan link halaman ini ke 10 grup berbeda.</li><li>Screenshot tiap grup: nama grup dan link harus terlihat.</li><li>Unggah 10 screenshot di bawah.</li><li>Admin cek. Kalau valid, kode dikirim ke WhatsApp-mu.</li></ol>'
         + '<div style="font-size:13px;margin-top:10px;color:var(--muted)">Link yang dibagikan: <b style="color:var(--text);word-break:break-all">' + esc(link.replace(/^https?:\/\//, "")) + '</b></div>'
-        + '<div class="ks-shots" id="kssh">' + [0, 1, 2, 3, 4].map(function (i) { return '<label><input type="file" accept="image/jpeg,image/png,image/webp"><span>Grup ' + (i + 1) + "</span></label>"; }).join("") + '</div>'
+        + '<div class="ks-shots" id="kssh">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (i) { return '<label><input type="file" accept="image/jpeg,image/png,image/webp"><span>Grup ' + (i + 1) + "</span></label>"; }).join("") + '</div>'
         + '<input type="tel" id="kskw" placeholder="Nomor WhatsApp, 08xxxxxxxxxx" inputmode="numeric"><button class="ks-btn" id="kskb" type="button">Kirim bukti</button><div class="ks-msg" id="kskm"></div><button class="ks-btn ghost sm" id="kstutup" type="button">Tutup</button>');
       wire(m, "#kstutup", function () { m.remove(); });
       var ins = [].slice.call(m.querySelectorAll("#kssh input"));
       ins.forEach(function (inp, i) { inp.addEventListener("change", function () { var l = inp.parentNode; l.className = inp.files[0] ? "ok" : ""; l.lastChild.textContent = inp.files[0] ? "Grup " + (i + 1) + " OK" : "Grup " + (i + 1); }); });
       var b = wire(m, "#kskb", function () {
         var msg = $("kskm"), fs = ins.map(function (x) { return x.files[0]; }).filter(Boolean); msg.className = "ks-msg bad";
-        if (fs.length < 5) { msg.textContent = "Baru " + fs.length + " dari 5 screenshot. Lengkapi dulu ya."; return; }
+        if (fs.length < 10) { msg.textContent = "Baru " + fs.length + " dari 10 screenshot. Lengkapi dulu ya."; return; }
         var fd = new FormData(); fd.append("slug", d.slug); fd.append("wa", $("kskw").value); fs.forEach(function (f) { fd.append("shots", f); });
         b.disabled = true; msg.className = "ks-msg"; msg.textContent = "Mengirim...";
         fetch("/ms/kisi/klaim", { method: "POST", body: fd }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Gagal mengirim."); return j; }); })

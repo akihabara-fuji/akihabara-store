@@ -9,7 +9,7 @@ const crypto = require("crypto");
 const multer = require("multer");
 const sharp = require("sharp");
 
-const MAX_SHOT = 5 * 1048576, MAX_FILE = 25 * 1048576, KLAIM_GRUP = 5, KLAIM_PCT = 50, VOUCHER_HARI = 14, EXPIRE_MS = 10 * 60e3; // pesanan yang belum dibayar batal otomatis setelah 10 menit
+const MAX_SHOT = 5 * 1048576, MAX_FILE = 25 * 1048576, KLAIM_GRUP = 10, KLAIM_PCT = 50, VOUCHER_HARI = 14, EXPIRE_MS = 10 * 60e3; // pesanan yang belum dibayar batal otomatis setelah 10 menit
 const ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // tanpa O, I, 0, 1 agar tidak salah baca
 const SHOT_OK = { jpg: b => b[0] === 0xff && b[1] === 0xd8, jpeg: b => b[0] === 0xff && b[1] === 0xd8, png: b => b.slice(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])), webp: b => b.slice(0, 4).toString() === "RIFF" && b.slice(8, 12).toString() === "WEBP" };
 const FILE_OK = { pdf: b => b.slice(0, 4).toString() === "%PDF", docx: b => b.slice(0, 2).toString() === "PK", zip: b => b.slice(0, 2).toString() === "PK", png: SHOT_OK.png, jpg: SHOT_OK.jpg, jpeg: SHOT_OK.jpg };
@@ -189,13 +189,13 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
   /* Klaim tanpa foto tidak diterima lagi. */
   app.post("/ms/kisi/pesanan/:token/bayar", json, (req, res) => { if (!guardPost(req, res)) return; res.status(410).json({ error: "Unggah foto bukti bayar untuk melanjutkan." }); });
 
-  /* Klaim voucher 50%: 5 screenshot bukti bagikan ke 5 grup. Satu nomor satu klaim aktif per MK; gambar yang sama tidak boleh dipakai ulang. */
+  /* Klaim voucher 50%: 10 screenshot bukti bagikan ke 10 grup. Satu nomor satu klaim aktif per MK; gambar yang sama tidak boleh dipakai ulang. */
   const upShots = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_SHOT, files: KLAIM_GRUP, fields: 6 } }).array("shots", KLAIM_GRUP);
   app.post("/ms/kisi/klaim", (req, res) => {
     if (!guardPost(req, res)) return;
     const now = Date.now(); if (limited("kl:" + hashIp(req.ip), 6, now)) return res.status(429).json({ error: "Terlalu banyak percobaan. Coba lagi nanti." });
     upShots(req, res, async err => {
-      if (err) return res.status(err.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({ error: err.code === "LIMIT_FILE_SIZE" ? "Screenshot terlalu besar (maksimal 5 MB per gambar)." : "Unggahan gagal. Maksimal 5 screenshot." });
+      if (err) return res.status(err.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({ error: err.code === "LIMIT_FILE_SIZE" ? "Screenshot terlalu besar (maksimal 5 MB per gambar)." : "Unggahan gagal. Maksimal 10 screenshot." });
       let dir = null;
       try {
         const b = req.body || {}, files = req.files || [], mk = bySlug(b.slug); if (!mk) throw bad(404, "Mata kuliah tidak ditemukan.");
