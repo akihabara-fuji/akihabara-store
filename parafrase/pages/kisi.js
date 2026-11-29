@@ -131,6 +131,7 @@
           else { var txt = "Halo admin, saya sudah bayar Kisi-kisi " + o.mk.nama + " (" + o.id + "). Mohon dikirim file lengkapnya."; h += '<p class="ks-sub">Pembayaran sudah dikonfirmasi. File untuk mata kuliah ini dikirim lewat chat admin.</p>' + (o.admin_wa ? '<a class="ks-btn" target="_blank" rel="noopener" href="https://wa.me/' + o.admin_wa + '?text=' + encodeURIComponent(txt) + '">Chat admin di WhatsApp</a>' : '<p class="ks-msg bad">Nomor admin belum diatur. Hubungi admin lewat kontak di situs.</p>'); }
         }
         else if (o.status === "dibatalkan") h += '<p class="ks-sub">Pesanan ini sudah dibatalkan. Buat pesanan baru dari <a href="/ruangakademikut/kisi-kisi/' + esc(o.mk.slug) + '">halaman mata kuliahnya</a>.</p>';
+        h += '<p class="ks-sub sm">Terkendala, mau konfirmasi, atau ada pertanyaan? Hubungi admin: <a target="_blank" rel="noopener" href="https://wa.me/' + (o.admin_wa || "6285722227544") + '">085722227544 (WhatsApp)</a>.</p>';
         ps.innerHTML = h;
         var bb = $("ksbayar"); if (bb) bb.addEventListener("click", function () {
           var f = $("ksbf").files[0], m = $("ksbm"); m.textContent = "";

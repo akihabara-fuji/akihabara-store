@@ -44,8 +44,9 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
   const siteUrl = () => (process.env.ACAD_URL || process.env.SITE_URL || "https://catatanakademik.com").replace(/\/+$/, "");
   const tautan = o => `${siteUrl()}/kisi-kisi/pesanan/${o.token}`;
   const rpf = n => "Rp" + Number(n || 0).toLocaleString("id-ID");
-  const adminWa = () => { const d = String(settings.getAll().admin_wa_number || "").replace(/\D/g, "").replace(/^0/, "62"); return d || null; };
-  const foot = () => { const a = adminWa(); return `\n\nPesan otomatis dari Catatan Akademik.${a ? " Ada kendala? Hubungi admin: https://wa.me/" + a : ""}`; };
+  const ADMIN_DEF = "6285722227544";
+  const adminWa = () => { const d = String(settings.getAll().admin_wa_number || "").replace(/\D/g, "").replace(/^0/, "62"); return d || ADMIN_DEF; };
+  const foot = () => `\n\nPesan otomatis dari Catatan Akademik. Terkendala, mau konfirmasi, atau ada pertanyaan lain? Hubungi admin: https://wa.me/${adminWa()} (085722227544)`;
   function notif(kind, o, to, text, now = Date.now()) {
     if (!notifier || !to) return false;
     try { return notifier.enqueue({ orderId: o.id, to, kind, text, dedupe: `kisi:${o.id}:${kind}:${now}`, now }); } catch (e) { console.error("[kisi] notif " + kind + ":", e && e.message); return false; }
@@ -131,7 +132,7 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
     } catch (e) { fail(res, e); }
   });
 
-  const pubOrder = (o, mk, cfg) => ({ id: o.id, status: o.status, wa: "•••" + o.wa.slice(-4), mk: { kode: mk.kode, nama: mk.nama, slug: mk.slug }, harga: o.harga, potongan: o.potongan, kode_unik: o.unique_code, total: o.total, voucher: o.voucher_code || null, hasQris: !!cfg.qris_image_path, ada_file: !!mk.file_path, admin_wa: String(cfg.admin_wa_number || "").replace(/\D/g, "").replace(/^0/, "62"), merchant: cfg.qris_merchant_name, dibuat: o.created_at, ada_bukti: !!o.proof_path, ditolak: o.status === "menunggu_bayar" && o.reject_note ? o.reject_note : null });
+  const pubOrder = (o, mk, cfg) => ({ id: o.id, status: o.status, wa: "•••" + o.wa.slice(-4), mk: { kode: mk.kode, nama: mk.nama, slug: mk.slug }, harga: o.harga, potongan: o.potongan, kode_unik: o.unique_code, total: o.total, voucher: o.voucher_code || null, hasQris: !!cfg.qris_image_path, ada_file: !!mk.file_path, admin_wa: String(cfg.admin_wa_number || "").replace(/\D/g, "").replace(/^0/, "62") || ADMIN_DEF, merchant: cfg.qris_merchant_name, dibuat: o.created_at, ada_bukti: !!o.proof_path, ditolak: o.status === "menunggu_bayar" && o.reject_note ? o.reject_note : null });
   app.get("/ms/kisi/pesanan/:token", (req, res) => {
     res.set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
     const o = /^[\w-]{20,60}$/.test(req.params.token) ? db.prepare("SELECT * FROM kisi_pesanan WHERE token=?").get(req.params.token) : null;
