@@ -142,6 +142,10 @@ module.exports = function mountCaAdmin({ app, express, db, auth, requireAdmin, b
     const newToday = db.prepare("SELECT COUNT(*) n FROM orders WHERE created_at>=?").get(dayStart(dayKey(now))).n;
     const created = db.prepare("SELECT created_at FROM orders WHERE created_at BETWEEN ? AND ?").all(r.from, r.to);
     const paid = db.prepare("SELECT confirmed_at, total FROM orders WHERE confirmed_at BETWEEN ? AND ? AND COALESCE(confirmed_by,'')<>'gratis' AND status<>'dikembalikan'").all(r.from, r.to);
+    // Kisi-kisi punya tabel sendiri: omzetnya wajib ikut dihitung supaya total pemasukan tidak bolong
+    const kPaid = db.prepare("SELECT confirmed_at, total FROM kisi_pesanan WHERE status IN ('lunas','terkirim') AND confirmed_at BETWEEN ? AND ?").all(r.from, r.to);
+    for (const x of kPaid) paid.push(x);
+    for (const x of db.prepare("SELECT created_at FROM kisi_pesanan WHERE created_at BETWEEN ? AND ?").all(r.from, r.to)) created.push(x);
     const days = []; for (let t = r.from; t <= r.to; t += 864e5) days.push(dayKey(t));
     const series = Object.fromEntries(days.map(d => [d, { day: d, orders: 0, paid: 0, revenue: 0 }]));
     for (const x of created) { const s = series[dayKey(x.created_at)]; if (s) s.orders++; }
@@ -160,7 +164,7 @@ module.exports = function mountCaAdmin({ app, express, db, auth, requireAdmin, b
       tr = { views: t.total.views, visitors: t.total.visitors, auditViews, paidAudit, conv: auditVisitors >= 30 ? Math.round(paidAudit / auditVisitors * 1000) / 10 : null, groups: t.groups.slice(0, 6), pages: t.pages.slice(0, 6) };
     } catch { /* statistik opsional */ }
     return { range: r, posts: p, traffic: tr, ...insights(posts, now, true), orders: cnt, newToday, revenue: paid.reduce((a, x) => a + x.total, 0), paidCount: paid.length, customers: blog.usersCount(), series: days.map(d => series[d]), recent, activity: acts,
-      definitions: { revenue: "Jumlah total pesanan yang pembayarannya dikonfirmasi admin dalam rentang (WIB), tanpa pesanan gratis dan dana dikembalikan.", orders: "Pesanan dibuat dalam rentang." } };
+      definitions: { revenue: "Jumlah total pesanan (termasuk Kisi-kisi) yang pembayarannya dikonfirmasi admin dalam rentang (WIB), tanpa pesanan gratis dan dana dikembalikan.", orders: "Pesanan dibuat dalam rentang." } };
   }));
 
   /* ---------------- pesanan ---------------- */
@@ -316,14 +320,23 @@ document.addEventListener("submit",function(e){e.preventDefault()},true);
     const paid = db.prepare("SELECT * FROM orders WHERE confirmed_at BETWEEN ? AND ? AND COALESCE(confirmed_by,'')<>'gratis' AND status<>'dikembalikan'").all(r.from, r.to);
     const by = (list, key) => { const m = new Map(); for (const o of list) { const k = key(o); const v = m.get(k) || { name: k, count: 0, revenue: 0 }; v.count++; v.revenue += o.total; m.set(k, v); } return [...m.values()].sort((a, b) => b.revenue - a.revenue || b.count - a.count); };
     const posts = blog.posts().filter(p => !p.trashedAt && blog.isLive(p) && Date.parse(p.publishedAt) >= r.from && Date.parse(p.publishedAt) <= r.to);
+    // Kisi-kisi: tabel terpisah, tetap masuk laporan keuangan
+    const kMade = db.prepare("SELECT status, total FROM kisi_pesanan WHERE created_at BETWEEN ? AND ?").all(r.from, r.to);
+    const kPaid = db.prepare("SELECT id, total, proof_path FROM kisi_pesanan WHERE status IN ('lunas','terkirim') AND confirmed_at BETWEEN ? AND ?").all(r.from, r.to);
+    const kRev = kPaid.reduce((a, o) => a + o.total, 0), kManual = kPaid.filter(o => !o.proof_path);
+    const KLAB = { menunggu_bayar: "Menunggu bayar", menunggu_konfirmasi: "Menunggu konfirmasi", lunas: "Lunas", terkirim: "Selesai", dibatalkan: "Dibatalkan" };
+    const byService = by(paid, svcLabel); if (kPaid.length) byService.push({ name: "Kisi-kisi (mata kuliah)", count: kPaid.length, revenue: kRev }); byService.sort((a, b) => b.revenue - a.revenue || b.count - a.count);
+    const byStatus = by(made, o => (STATUS[o.status] || {}).label || o.status).map(x => ({ name: x.name, count: x.count }));
+    for (const [k, n] of Object.entries(kMade.reduce((m, o) => (m[o.status] = (m[o.status] || 0) + 1, m), {}))) byStatus.push({ name: "Kisi-kisi: " + (KLAB[k] || k), count: n });
     return { range: r,
-      totals: { created: made.length, paid: paid.length, revenue: paid.reduce((a, o) => a + o.total, 0), cancelled: made.filter(o => ["dibatalkan", "dikembalikan"].includes(o.status)).length, expired: made.filter(o => o.status === "kedaluwarsa").length, done: made.filter(o => o.status === "terkirim").length, postsPublished: posts.length },
-      byService: by(paid, svcLabel), byStatus: by(made, o => (STATUS[o.status] || {}).label || o.status).map(x => ({ name: x.name, count: x.count })),
-      conversion: made.length ? Math.round(made.filter(o => isPaid(o)).length / made.length * 100) : 0,
+      kisi: { created: kMade.length, paid: kPaid.length, revenue: kRev, manualCount: kManual.length, manualTotal: kManual.reduce((a, o) => a + o.total, 0), manualIds: kManual.map(o => o.id).slice(0, 20) },
+      totals: { created: made.length + kMade.length, paid: paid.length + kPaid.length, revenue: paid.reduce((a, o) => a + o.total, 0) + kRev, cancelled: made.filter(o => ["dibatalkan", "dikembalikan"].includes(o.status)).length + kMade.filter(o => o.status === "dibatalkan").length, expired: made.filter(o => o.status === "kedaluwarsa").length, done: made.filter(o => o.status === "terkirim").length + kMade.filter(o => o.status === "terkirim").length, postsPublished: posts.length },
+      byService, byStatus,
+      conversion: made.length + kMade.length ? Math.round((made.filter(o => isPaid(o)).length + kMade.filter(o => ["lunas", "terkirim"].includes(o.status)).length) / (made.length + kMade.length) * 100) : 0,
       definitions: {
         created: "Pesanan yang dibuat dalam rentang tanggal (WIB), semua status.",
         paid: "Pesanan yang pembayarannya dikonfirmasi admin dalam rentang; tanpa pesanan gratis (revisi gratis) dan tanpa dana yang dikembalikan.",
-        revenue: "Jumlah total (termasuk kode unik) dari pesanan terbayar di atas. Bukan laporan keuangan resmi.",
+        revenue: "Jumlah total (termasuk kode unik) dari semua pesanan terbayar di atas, termasuk Kisi-kisi. Bukan laporan keuangan resmi.",
         conversion: "Persen pesanan dibuat dalam rentang yang akhirnya dibayar.",
         traffic: "Jumlah pengunjung tidak dihitung di sini; lihat Google Analytics 4 (ID diatur di Pengaturan).",
       } };
