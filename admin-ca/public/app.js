@@ -173,7 +173,7 @@
     if (h === "login") return go("dashboard");
     for (const [re, roles, fn] of ROUTES) {
       const m = h.match(re);
-      if (m) { if (!allowed(roles)) return forbidden(); loading(); try { await fn(m); } catch (e) { $("#page").innerHTML = errBox(e); } return; }
+      if (m) { if (!allowed(roles)) return forbidden(); loading(); try { await fn(m); } catch (e) { const pg = $("#page"); if (pg) pg.innerHTML = errBox(e); } return; }
     }
     setPage("Tidak ditemukan", "", '<div class="card"><div class="empty">Halaman admin ini tidak ada. <a href="#/dashboard">Ke dashboard</a></div></div>');
   }

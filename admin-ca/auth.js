@@ -9,7 +9,7 @@ const SESSION_MS = 12 * 3600e3;
 const OWNER_USER = "pemilik";
 
 /* Rute API yang dilindungi panel ini. Rute admin lain (toko nextaja) tetap memakai login nextaja. */
-const CA_PREFIXES = ["/ms/admin/ca/", "/ms/admin/posts", "/ms/admin/tag-suggestions", "/ms/admin/preview", "/ms/admin/comments", "/ms/admin/parafrase", "/ms/admin/studio/", "/ms/admin/layanan", "/ms/admin/kisi", "/ms/admin/ulasan", "/ms/admin/users", "/ms/admin/orders", "/ms/admin/site-images"];
+const CA_PREFIXES = ["/ms/admin/ca/", "/ms/admin/posts", "/ms/admin/tag-suggestions", "/ms/admin/preview", "/ms/admin/comments", "/ms/admin/parafrase", "/ms/admin/studio/", "/ms/admin/layanan", "/ms/admin/kisi", "/ms/admin/ulasan", "/ms/admin/users", "/ms/admin/orders", "/ms/admin/site-images", "/ms/admin/pay/"];
 const isCaPath = p => CA_PREFIXES.some(x => p.startsWith(x));
 
 /* Pemilik boleh semuanya. Editor: konten blog. Admin pesanan (cs): pesanan, pembayaran, pelanggan (lihat). */
