@@ -139,7 +139,7 @@ module.exports = function mount(ctx) {
   const TEMA = require("./parafrase/tema");
   /* Tema dipasang paling akhir: shortPath menyisipkan theme.css tepat sebelum </head>, jadi tema harus sesudahnya. */
   const NAVFIX = require("./parafrase/navfix");
-  const rebrand = h => (ACAD_ONLY ? TEMA.inject(shortPath(caBrand(NAVFIX.fix(String(h), { active: "blog", harga: true, cek: !!(ctx.getCa && ctx.getCa("tampil_cek_pesanan")) }).replace(/(?<![\w./@-])nextaja(?![\w-]|\.\w)/gi, BRAND))), ctx.getCa && ctx.getCa("ca_tema")) : h);
+  const rebrand = h => (ACAD_ONLY ? NAVFIX.speedHead(TEMA.inject(shortPath(caBrand(NAVFIX.fix(String(h), { active: "blog", harga: true, cek: !!(ctx.getCa && ctx.getCa("tampil_cek_pesanan")) }).replace(/(?<![\w./@-])nextaja(?![\w-]|\.\w)/gi, BRAND))), ctx.getCa && ctx.getCa("ca_tema"))) : h);
   /* Terjadwal = tampil otomatis saat publishAt lewat (tanpa cron). Draf, review, dan terjadwal yang belum waktunya tidak pernah tampil publik. */
   const isLive = (p, now = Date.now()) => !p.trashedAt && (p.status === "published" || (p.status === "scheduled" && Date.parse(p.publishAt) <= now));
   const published = () => blog.posts.filter(p => isLive(p) && (!ACAD_ONLY || ACAD_TOPICS.includes(p.topic)) && !Object.prototype.hasOwnProperty.call(REDIR, p.slug)).sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
