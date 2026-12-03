@@ -54,4 +54,4 @@ function speedHead(h) {
   h = h.replace(/<link\s+rel="(?:shortcut )?icon"[^>]*>/g, m => { const k = (m.match(/href="([^"]*)"/) || [])[1] + "|" + ((m.match(/sizes="([^"]*)"/) || [])[1] || ""); if (seen.has(k)) return ""; seen.add(k); return m; });
   return h;
 }
-module.exports = { fix, navLinks, J, JN };
+module.exports = { fix, speedHead, navLinks, J, JN };
