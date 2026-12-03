@@ -864,6 +864,9 @@ fetch("/ms/auth/me",{cache:"no-store"}).then(function(r){return r.json()}).then(
     const kHook = !hk && (KISI_TOP.includes(p.slug) || /ujian|uas|uts|uaop|uolp|proctoring|kisi|soal|buka buku|jadwal/i.test([p.title, (p.tags || []).join(" "), p.excerpt || ""].join(" "))) ? HOOKS.kisi : null;
     const kTop = kHook ? `<div class="ax-hook" role="note"><div><b>${esc(kHook.top)}</b><span>${esc(kHook.sub)}</span></div><a class="ax-hook-b" href="/kisi-kisi">${esc(kHook.btn)}</a></div>` : "";
     const kBox = kHook ? `<aside class="ax-hook" role="note" aria-label="Kisi-kisi UAS"><div><b>Belajar dari kisi-kisi sebelum ujian</b><span>${esc(kHook.side)}</span></div><a class="ax-hook-b" href="/kisi-kisi">${esc(kHook.btn)}</a></aside>` : "";
+    /* Tautan internal ke artikel yang paling jarang dibaca (proxy artikel yang belum dirayapi Google), hanya dari artikel trafik tinggi. */
+    const moreList = KISI_TOP.includes(p.slug) ? listed().filter(x => x.slug !== p.slug && !related.some(r => r.slug === x.slug)).sort((a, b) => viewsOf(a.slug).total - viewsOf(b.slug).total).slice(0, 6) : [];
+    const moreBox = moreList.length ? `<section class="ax-box" aria-labelledby="axMoreH"><h2 id="axMoreH">Panduan UT lain yang sering ditanyakan</h2><ul>${moreList.map(x => `<li><a href="/blog/${esc(x.slug)}">${esc(x.title)}</a></li>`).join("")}</ul></section>` : "";
     const relatedHtml = related.length ? `<section class="ax-box" aria-labelledby="axRelH"><h2 id="axRelH">Artikel Terkait</h2><div class="ax-rels">${related.map(x => `<a class="ax-rel" href="/blog/${esc(x.slug)}"><span class="ax-rel-cv">${cardCover(x)}</span><span><b>${esc(x.title)}</b><small>${esc(tl(x.topic))} · ${esc(shortDate(x.publishedAt))}</small></span></a>`).join("")}</div></section>` : "";
     const readAlso = related.length ? `<section class="ax-also" aria-labelledby="axAlsoH"><h2 id="axAlsoH">Baca juga</h2><p class="ax-also-s">Dipilih otomatis dari tag dan kategori yang sama.</p><div class="ax-also-g">${related.slice(0, 3).map(x => `<a class="ax-also-c" href="/blog/${esc(x.slug)}"><span class="ax-also-cv">${cardCover(x)}</span><b>${esc(x.title)}</b></a>`).join("")}</div><a class="ax-also-all" href="/blog">Lihat semua artikel →</a></section>` : "";
     const otherSvc = ACAD_ONLY ? `<section class="ax-box" aria-label="Layanan lain"><h2>Layanan lain</h2><div class="ax-svc"><a href="/cek-parafrase-mandiri">Cek &amp; Parafrase</a><a href="/tutorial-online">Tutorial Online</a><a href="/ruangakademikut/portal-ut">Portal &amp; Alat UT</a></div></section>` : "";
@@ -888,6 +891,7 @@ fetch("/ms/auth/me",{cache:"no-store"}).then(function(r){return r.json()}).then(
       <div class="prose">${bodyHtml}</div>
       ${mabaBox}
       ${kBox}
+      ${moreBox}
       ${ACAD_ONLY && clusterOf(p) >= 0 ? `<p class="ax-pillar" style="margin:18px 0;font-size:14.5px;line-height:1.7">Lanjut baca: <a href="/tugas-ut">panduan tugas UT</a>, <a href="/ruangakademikut/kalkulator-nilai-ut">kalkulator nilai UT</a>, dan <a href="/ruangakademikut/kalkulator-nilai-ut">cara menghitung IPK UT</a>.</p>` : ""}
       ${tags.length ? `<div class="ax-tags" aria-label="Tag">${tags.map(t => `<a href="/blog?tag=${encodeURIComponent(t)}" rel="tag">${esc(tagLabel(t))}</a>`).join("")}</div>` : ""}
       ${ACAD_ONLY && app.locals.ktaCta ? app.locals.ktaCta(p.slug, p.title) : ""}
