@@ -859,6 +859,10 @@ fetch("/ms/auth/me",{cache:"no-store"}).then(function(r){return r.json()}).then(
     const hk = ACAD_ONLY && !isMaba ? hookFor(p) : null;
     const hookTop = hk ? `<div class="ax-hook" role="note"><div><b>${esc(hk.top)}</b><span>${esc(hk.sub)}</span></div><a class="ax-hook-b" href="${esc(hk.href)}">${esc(hk.btn)}</a></div>` : "";
     const hookSide = hk ? `<section class="ax-box ax-hook-side" aria-label="Rekomendasi layanan"><small>Rekomendasi untuk artikel ini</small><h2>${esc(hk.name)}</h2><p>${esc(hk.side)}</p><a class="ax-hook-b" href="${esc(hk.href)}">${esc(hk.btn)}</a></section>` : "";
+    /* CTA Kisi-kisi untuk artikel seputar ujian: tampil di semua host (tidak bergantung ACAD_ONLY), kecuali artikel dimatikan lewat hookService "off". */
+    const kHook = !hk && p.hookService !== "off" && /ujian|uas|uts|uaop|uolp|proctoring|kisi|soal|buka buku|jadwal/i.test([p.title, (p.tags || []).join(" "), p.excerpt || ""].join(" ")) ? HOOKS.kisi : null;
+    const kTop = kHook ? `<div class="ax-hook" role="note"><div><b>${esc(kHook.top)}</b><span>${esc(kHook.sub)}</span></div><a class="ax-hook-b" href="/kisi-kisi">${esc(kHook.btn)}</a></div>` : "";
+    const kBox = kHook ? `<aside class="ax-hook" role="note" aria-label="Kisi-kisi UAS"><div><b>Belajar dari kisi-kisi sebelum ujian</b><span>${esc(kHook.side)}</span></div><a class="ax-hook-b" href="/kisi-kisi">${esc(kHook.btn)}</a></aside>` : "";
     const relatedHtml = related.length ? `<section class="ax-box" aria-labelledby="axRelH"><h2 id="axRelH">Artikel Terkait</h2><div class="ax-rels">${related.map(x => `<a class="ax-rel" href="/blog/${esc(x.slug)}"><span class="ax-rel-cv">${cardCover(x)}</span><span><b>${esc(x.title)}</b><small>${esc(tl(x.topic))} · ${esc(shortDate(x.publishedAt))}</small></span></a>`).join("")}</div></section>` : "";
     const readAlso = related.length ? `<section class="ax-also" aria-labelledby="axAlsoH"><h2 id="axAlsoH">Baca juga</h2><p class="ax-also-s">Dipilih otomatis dari tag dan kategori yang sama.</p><div class="ax-also-g">${related.slice(0, 3).map(x => `<a class="ax-also-c" href="/blog/${esc(x.slug)}"><span class="ax-also-cv">${cardCover(x)}</span><b>${esc(x.title)}</b></a>`).join("")}</div><a class="ax-also-all" href="/blog">Lihat semua artikel →</a></section>` : "";
     const otherSvc = ACAD_ONLY ? `<section class="ax-box" aria-label="Layanan lain"><h2>Layanan lain</h2><div class="ax-svc"><a href="/cek-parafrase-mandiri">Cek &amp; Parafrase</a><a href="/tutorial-online">Tutorial Online</a><a href="/ruangakademikut/portal-ut">Portal &amp; Alat UT</a></div></section>` : "";
@@ -875,13 +879,14 @@ fetch("/ms/auth/me",{cache:"no-store"}).then(function(r){return r.json()}).then(
     const body = `${preview ? `<div class="ax-prev" role="status">Pratinjau admin · status: <b>${esc(statusLabel)}</b>. Halaman ini tidak terlihat publik dan tidak diindeks.</div>` : ""}<div class="wrap ax${toc.length >= 3 ? "" : " ax-notoc"}">${toc.length >= 3 ? `<aside class="ax-left"><nav class="ax-toc ax-toc-side" aria-labelledby="axTocH"><h2 id="axTocH">Di artikel ini</h2>${tocSide}</nav></aside>` : ""}<article class="ax-main">
       <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span aria-hidden="true">/</span><a href="/blog">Blog</a><span aria-hidden="true">/</span><a href="${topicLink}">${esc(tl(p.topic))}</a><span aria-hidden="true">/</span><span aria-current="page">${esc(p.title)}</span></nav>
       <div class="ax-meta"><a class="bx-tag" href="${topicLink}">${esc(tl(p.topic))}</a><time datetime="${esc(pub)}">${esc(shortDate(pub))}</time>${showUpd ? `<span>Diperbarui <time datetime="${esc(mod)}">${esc(shortDate(mod))}</time></span>` : ""}<span>${readMin(p)} menit baca</span><span class="ax-views" title="Jumlah pembaca artikel ini"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>${nf(viewsOf(p.slug).total)} dilihat</span></div>
-      ${hookTop}<h1>${esc(p.title)}</h1>
+      ${hookTop || kTop}<h1>${esc(p.title)}</h1>
       ${p.excerpt ? `<p class="ax-lead">${esc(tidyLead(p.excerpt))}</p>` : ""}
       <div class="ax-by">Oleh <b>${ACAD_ONLY ? `<a href="/ruangakademikut/tentang" style="color:inherit">${esc(author)}</a>` : esc(author)}</b></div>
       ${coverFig}
       ${toc.length >= 3 ? `<details class="ax-toc ax-toc-in"><summary>Daftar Isi</summary>${tocList}</details>` : ""}
       <div class="prose">${bodyHtml}</div>
       ${mabaBox}
+      ${kBox}
       ${ACAD_ONLY && clusterOf(p) >= 0 ? `<p class="ax-pillar" style="margin:18px 0;font-size:14.5px;line-height:1.7">Lanjut baca: <a href="/tugas-ut">panduan tugas UT</a>, <a href="/ruangakademikut/kalkulator-nilai-ut">kalkulator nilai UT</a>, dan <a href="/ruangakademikut/kalkulator-nilai-ut">cara menghitung IPK UT</a>.</p>` : ""}
       ${tags.length ? `<div class="ax-tags" aria-label="Tag">${tags.map(t => `<a href="/blog?tag=${encodeURIComponent(t)}" rel="tag">${esc(tagLabel(t))}</a>`).join("")}</div>` : ""}
       ${ACAD_ONLY && app.locals.ktaCta ? app.locals.ktaCta(p.slug, p.title) : ""}
