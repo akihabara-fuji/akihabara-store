@@ -127,7 +127,7 @@
 
     /* tambah ke keranjang */
     var pay = $("kspay");
-    if (pay) { var ab = document.createElement("button"); ab.type = "button"; ab.className = "ks-add"; ab.dataset.s = d.slug; ab.dataset.k = d.kode || ""; ab.dataset.n = d.nama; ab.dataset.h = d.harga; ab.style.marginLeft = "8px"; ab.textContent = "+ Keranjang"; pay.insertAdjacentElement("afterend", ab); cartSync(); }
+    if (pay) { var ab = document.createElement("button"); ab.type = "button"; ab.className = "ks-add"; ab.dataset.s = d.slug; ab.dataset.k = d.kode || ""; ab.dataset.n = d.nama; ab.dataset.h = d.harga; ab.textContent = "+ Keranjang"; pay.insertAdjacentElement("afterend", ab); cartSync(); }
 
     /* bayar QRIS */
     $("kspay").addEventListener("click", function () {
@@ -174,10 +174,20 @@
   var ps = $("ksps");
   if (ps) {
     var token = location.pathname.split("/").pop();
-    var LB = { menunggu_bayar: "Menunggu pembayaran", menunggu_konfirmasi: "Menunggu konfirmasi admin", lunas: "Pembayaran dikonfirmasi", terkirim: "Selesai, file sudah diambil", dibatalkan: "Dibatalkan" };
+    var LB = { menunggu_bayar: "Menunggu pembayaran", menunggu_konfirmasi: "Menunggu konfirmasi admin", lunas: "Pembayaran dikonfirmasi", terkirim: "Selesai, file sudah diambil", dibatalkan: "Dibatalkan", dikembalikan: "Dana dikembalikan" };
+    var TRACK = ["Pesanan dibuat", "Bukti bayar terkirim", "Dikonfirmasi admin", "File diambil"];
+    function trackHtml(status) {
+      var done = { menunggu_bayar: 0, menunggu_konfirmasi: 1, lunas: 2, terkirim: 3 }[status];
+      if (done == null) return "";
+      return '<div class="ks-track">' + TRACK.map(function (n, i) {
+        var on = i <= done;
+        return '<div class="ks-track-i' + (on ? " on" : "") + '"><div class="ks-track-col"><span class="ks-track-dot">' + (on ? "✓" : "") + '</span>' + (i < TRACK.length - 1 ? '<span class="ks-track-ln' + (i < done ? " on" : "") + '"></span>' : "") + "</div><b>" + esc(n) + "</b></div>";
+      }).join("") + "</div>";
+    }
     var load = function () {
       api("/ms/kisi/pesanan/" + encodeURIComponent(token), { cache: "no-store" }).then(function (o) {
         var h = '<p><span class="ks-st' + (o.status === "terkirim" || o.status === "lunas" ? " d" : "") + '">' + esc(LB[o.status] || o.status) + "</span></p><h2 style=\"margin:10px 0 4px\">" + esc(o.items && o.items.length > 1 ? o.items.length + " mata kuliah" : o.mk.nama) + '</h2>' + (o.items && o.items.length > 1 ? '<ul class="ks-sub" style="margin:4px 0 6px;padding-left:18px">' + o.items.map(function (x) { return "<li>" + esc(x.kode) + " " + esc(x.nama) + " · " + rp(x.harga) + "</li>"; }).join("") + "</ul>" : "") + '<p class="ks-sub">' + esc(o.id) + " · WhatsApp " + esc(o.wa) + "</p>";
+        h += trackHtml(o.status);
         h += '<div class="ks-tot" style="max-width:420px"><span>Total bayar</span><b>' + rp(o.total) + "</b></div>";
         if (o.potongan) h += '<p class="ks-sub sm">Harga ' + rp(o.harga) + ", potongan voucher " + rp(o.potongan) + (o.kode_unik ? ", kode unik " + o.kode_unik : "") + ".</p>"; else if (o.kode_unik) h += '<p class="ks-sub sm">Termasuk kode unik ' + o.kode_unik + ".</p>";
         if (o.status === "menunggu_bayar") {
@@ -190,6 +200,7 @@
           if (manual.length) { var txt = "Halo admin, saya sudah bayar Kisi-kisi " + nm.map(function (x) { return x.nama; }).join(", ") + " (" + o.id + "). Mohon dikirim file lengkapnya."; h += '<p class="ks-sub">' + (its.length > manual.length ? "File " + manual.map(function (x) { return x.kode; }).join(", ") + " dikirim" : "File untuk mata kuliah ini dikirim") + ' lewat chat admin.</p>' + (o.admin_wa ? '<a class="ks-btn" target="_blank" rel="noopener" href="https://wa.me/' + o.admin_wa + '?text=' + encodeURIComponent(txt) + '">Chat admin di WhatsApp</a>' : '<p class="ks-msg bad">Nomor admin belum diatur. Hubungi admin lewat kontak di situs.</p>'); }
         }
         else if (o.status === "dibatalkan") h += '<p class="ks-sub">Pesanan ini sudah dibatalkan (tidak dibayar dalam 3 jam atau dibatalkan admin). ' + (o.bisa_bukti ? 'Sudah terlanjur transfer? Unggah foto bukti bayarnya di bawah, pesananmu diaktifkan lagi dan dicek admin.' : 'Sudah terlanjur bayar? Hubungi admin.') + ' Buat pesanan baru dari <a href="/ruangakademikut/kisi-kisi/' + esc(o.mk.slug) + '">halaman mata kuliahnya</a>.</p>';
+        else if (o.status === "dikembalikan") h += '<p class="ks-sub">Pesanan ini dibatalkan dan dana sudah dikembalikan admin. Ada pertanyaan, hubungi admin lewat WhatsApp di bawah.</p>';
         if (o.status === "dibatalkan" && o.bisa_bukti) h += '<p><input type="file" id="ksbf" accept="image/jpeg,image/png,image/webp"></p><button class="ks-btn" id="ksbayar" type="button">Kirim bukti bayar</button><div class="ks-msg bad" id="ksbm"></div>';
         h += '<p class="ks-sub sm">Terkendala, mau konfirmasi, atau ada pertanyaan? Hubungi admin: <a target="_blank" rel="noopener" href="https://wa.me/' + (o.admin_wa || "6285722227544") + '">085722227544 (WhatsApp)</a>.</p>';
         h += '<a class="ks-call" href="https://wa.me/6285722227544?text=Halo%20admin%2C%20saya%20mau%20tanya%20pesanan%20kisi-kisi." target="_blank" rel="noopener"><span class="ks-call-sl"><svg class="ks-call-ar" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.5"/><circle cx="10" cy="12" r="1.5"/><circle cx="14" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/><circle cx="14" cy="8" r="1.5"/><circle cx="10" cy="4" r="1.5"/><circle cx="14" cy="16" r="1.5"/><circle cx="10" cy="20" r="1.5"/></svg><svg class="ks-call-ph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.05 5 A 5 5 0 0 1 19 8.95"/><path d="M15.05 1 A 9 9 0 0 1 23 8.94"/><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span><span class="ks-call-tx">Ada kendala? Tanya admin</span></a>';

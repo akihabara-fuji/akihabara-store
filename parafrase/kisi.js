@@ -85,9 +85,8 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
   function expire(now = Date.now()) {
     const rows = db.prepare("SELECT id, token, wa, voucher_code FROM kisi_pesanan WHERE status='menunggu_bayar' AND proof_path IS NULL AND created_at<?").all(now - EXPIRE_MS);
     for (const r of rows) {
+      /* WA customer tidak dikabari di sini (kedaluwarsa otomatis, bukan event yang perlu notif agar tidak spam); status tetap berubah dan terlihat di halaman pesanan. */
       release(r, "dibatalkan");
-      const mk = { nama: namaItems(db.prepare("SELECT * FROM kisi_pesanan WHERE id=?").get(r.id) || { id: r.id }) };
-      notif("kedaluwarsa", r, r.wa, `Halo, pesanan ${r.id} (Kisi-kisi ${mk.nama || ""}) dibatalkan otomatis karena belum dibayar dalam 3 jam. Kalau masih butuh, buat pesanan baru di ${siteUrl()}/kisi-kisi. Sudah terlanjur bayar? Hubungi admin dengan menyebut ID pesanan.${foot()}`, now);
     }
     return rows.length;
   }
@@ -212,7 +211,7 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
         db.prepare("UPDATE kisi_pesanan SET proof_path=?, proof_hash=?, proof_at=?, reject_note=NULL, status='menunggu_konfirmasi', paid_claimed_at=COALESCE(paid_claimed_at,?) WHERE id=?").run(rel, hash, now, now, o.id);
         const mk = { kode: "", nama: namaItems(o) };
         notif("bukti_admin", o, adminWa(), `Bukti bayar masuk: ${o.id}\n${mk.kode || ""} ${mk.nama || ""}\nTotal ${rpf(o.total)} · WA ${o.wa}\nCek fotonya lalu konfirmasi di panel admin: ${siteUrl()}/admin/`, now);
-        notif("bukti_diterima", o, o.wa, `Halo, bukti bayar pesanan ${o.id} (Kisi-kisi ${mk.nama || ""}) sudah kami terima dan sedang dicek admin. Kamu akan dikabari otomatis begitu dikonfirmasi. Pantau status: ${tautan(o)}${foot()}`, now);
+        /* WA customer tidak dikabari di sini (bukti diterima, belum final) biar tidak spam; pelanggan tetap bisa pantau di halaman pesanan. */
         res.json({ ok: true, status: "menunggu_konfirmasi" });
       } catch (e) { res.status(400).json({ error: "File bukan foto JPG, PNG, atau WebP yang valid." }); }
     });
@@ -328,9 +327,12 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
       res.json({ ok: true });
     } catch (e) { fail(res, e); }
   });
+  /* Harga standar dua tingkat: belum ada file lengkap (Rp79.000), sudah ada file (Rp50.000). Tidak menyentuh kolom lain. */
+  const HARGA_KOSONG = 79000, HARGA_ADA_FILE = 50000;
   app.post("/ms/admin/kisi/harga", requireAdmin, json, (req, res) => {
-    const h = req.body && req.body.harga; if (!Number.isInteger(h) || h < 1000 || h > 1000000) return res.status(400).json({ error: "Harga tidak valid." });
-    db.prepare("UPDATE kisi_mk SET harga=?").run(h); res.json({ ok: true });
+    const a = db.prepare("UPDATE kisi_mk SET harga=? WHERE file_path IS NULL").run(HARGA_KOSONG);
+    const b = db.prepare("UPDATE kisi_mk SET harga=? WHERE file_path IS NOT NULL").run(HARGA_ADA_FILE);
+    res.json({ ok: true, kosong: a.changes, ada_file: b.changes, harga_kosong: HARGA_KOSONG, harga_ada_file: HARGA_ADA_FILE });
   });
 
   /* file lengkap per MK: disimpan privat, admin yang mengirim ke WhatsApp */
@@ -430,11 +432,17 @@ module.exports = function mountKisi({ app, express, db, settings, root, sameOrig
       if (aksi === "pulihkan") {
         if (o.status !== "dibatalkan") throw bad(409, "Hanya pesanan yang dibatalkan yang bisa dipulihkan.");
         db.transaction(() => { db.prepare("UPDATE kisi_pesanan SET status=?, created_at=? WHERE id=?").run(o.proof_path ? "menunggu_konfirmasi" : "menunggu_bayar", now, o.id); if (o.voucher_code) db.prepare("UPDATE kisi_voucher SET terpakai=terpakai+1 WHERE code=?").run(o.voucher_code); })();
-        notif("pulih", o, o.wa, `Halo, pesanan ${o.id} (Kisi-kisi ${namaItems(o)}) sudah diaktifkan lagi. ${o.proof_path ? "Bukti bayarmu sedang dicek admin." : "Silakan selesaikan pembayaran dan unggah bukti bayarnya di: " + tautan(o)}${foot()}`, now);
+        /* WA customer tidak dikabari (dipulihkan admin, bukan event yang perlu notif) biar tidak spam. */
         return res.json({ ok: true });
       }
       if (aksi === "terkirim") { if (o.status !== "lunas") throw bad(409, "Konfirmasi pembayaran dulu."); db.prepare("UPDATE kisi_pesanan SET status='terkirim', sent_at=? WHERE id=?").run(now, o.id); return res.json({ ok: true }); }
-      if (aksi === "batal") { if (["lunas", "terkirim", "dibatalkan"].includes(o.status)) throw bad(409, "Pesanan tidak bisa dibatalkan."); release(o, "dibatalkan"); notif("batal", o, o.wa, `Halo, pesanan ${o.id} dibatalkan. Kalau masih butuh, buat pesanan baru di ${siteUrl()}/kisi-kisi${foot()}`, now); return res.json({ ok: true }); }
+      if (aksi === "batal") { if (["lunas", "terkirim", "dibatalkan", "dikembalikan"].includes(o.status)) throw bad(409, "Pesanan tidak bisa dibatalkan."); release(o, "dibatalkan"); return res.json({ ok: true }); }
+      if (aksi === "refund") {
+        if (!["lunas", "terkirim"].includes(o.status)) throw bad(409, "Hanya pesanan yang sudah dibayar yang bisa ditandai dana dikembalikan.");
+        db.prepare("UPDATE kisi_pesanan SET status='dikembalikan' WHERE id=?").run(o.id);
+        notif("refund", o, o.wa, `Halo, pesanan ${o.id} (Kisi-kisi ${namaItems(o)}) dibatalkan dan dana sudah kami kembalikan.${foot()}`, now);
+        return res.json({ ok: true });
+      }
       throw bad(400, "Aksi tidak dikenal.");
     } catch (e) { fail(res, e); }
   });

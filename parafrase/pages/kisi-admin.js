@@ -58,7 +58,7 @@
   function render() {
     var q0 = (document.getElementById("mkq") || {}).value || "";
     var h = '<h2>Mata kuliah</h2><p><input id="mkq" type="search" size="40" placeholder="Cari kode atau nama mata kuliah" value="' + esc(q0) + '"></p><div id="mkl">' + mkList() + "</div>";
-    h += '<p><button class="g" data-a="harga">Atur harga semua MK</button></p>';
+    h += '<p><button class="g" data-a="harga">Atur harga standar (79k/50k)</button></p>';
     h += '<p class="m">Pesanan Kisi-kisi (foto bukti bayar, konfirmasi, notifikasi WhatsApp) ada di menu <a href="/admin/#/orders?group=kisi" target="_top">Pesanan</a>.</p>';
     h += "<h2>Klaim voucher menunggu dicek</h2>" + (S.klaim.length ? "<table><tr><th>MK</th><th>WA</th><th>Bukti</th><th>Status</th><th>Aksi</th></tr>" + S.klaim.map(function (k) {
       var th = ""; for (var i = 0; i < k.shots; i++) th += '<a href="/ms/admin/kisi/klaim/' + k.id + "/shot/" + i + '" target="_blank"><img src="/ms/admin/kisi/klaim/' + k.id + "/shot/" + i + '" alt="Bukti ' + (i + 1) + '" width="64" height="64" loading="lazy"></a>';
@@ -89,7 +89,7 @@
       var f = g("file").files[0]; if (!f) return say("Pilih file dulu.", true); var fd = new FormData(); fd.append("file", f);
       say("Mengunggah…"); return call("POST", "/ms/admin/kisi/mk/" + d.dataset.id + "/file", fd, true).then(function () { say("File tersimpan."); load(); }).catch(function (x) { say(x.message, true); });
     }
-    if (b.dataset.a === "harga") { var h = parseInt(prompt("Harga baru untuk semua mata kuliah (angka, contoh 50000):", "50000"), 10); if (h) act("POST", "/ms/admin/kisi/harga", { harga: h }); return; }
+    if (b.dataset.a === "harga") { if (!confirm("Set harga standar: Rp79.000 untuk MK yang belum ada file, Rp50.000 untuk MK yang sudah ada file. Lanjutkan?")) return; act("POST", "/ms/admin/kisi/harga", {}); return; }
     if (b.dataset.a === "voucher") { return act("POST", "/ms/admin/kisi/voucher", { code: document.getElementById("vc").value, pct: +document.getElementById("vp").value, kuota: +document.getElementById("vq").value, sampai: document.getElementById("vs").value }); }
     if (b.dataset.v) return act("POST", "/ms/admin/kisi/voucher/" + encodeURIComponent(b.dataset.v) + "/aktif", { aktif: b.dataset.on === "1" });
     if (b.dataset.p) { var pb = {}; if (b.dataset.p === "batal" && !confirm("Batalkan pesanan ini? Pelanggan diberi tahu lewat WhatsApp.")) return; if (b.dataset.p === "tolak") { var al = prompt("Alasan menolak (dikirim ke pelanggan):", "foto belum jelas atau nominal tidak sesuai"); if (al === null) return; pb.note = al; } return act("POST", "/ms/admin/kisi/pesanan/" + b.dataset.id + "/" + b.dataset.p, pb, function (j) { say(b.dataset.p === "konfirmasi" ? "Terkonfirmasi. Pelanggan otomatis dikabari lewat WhatsApp" + (j.auto ? " dan bisa langsung mengunduh file." : ", kirim file lewat chat.") : "Selesai. Pelanggan dikabari lewat WhatsApp."); }); }
