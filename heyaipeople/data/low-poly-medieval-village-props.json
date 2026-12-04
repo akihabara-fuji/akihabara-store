@@ -1,0 +1,107 @@
+{
+ "slug": "medieval-village",
+ "title": "Low Poly Medieval Village Props",
+ "items": [
+  {
+   "name": "Barrel",
+   "tris": 276,
+   "size_m": [
+    0.83,
+    0.79,
+    1.0
+   ]
+  },
+  {
+   "name": "Crate",
+   "tris": 156,
+   "size_m": [
+    0.82,
+    0.82,
+    0.82
+   ]
+  },
+  {
+   "name": "Fence",
+   "tris": 60,
+   "size_m": [
+    2.0,
+    0.1,
+    1.0
+   ]
+  },
+  {
+   "name": "Well",
+   "tris": 122,
+   "size_m": [
+    1.48,
+    1.5,
+    2.35
+   ]
+  },
+  {
+   "name": "LanternPost",
+   "tris": 62,
+   "size_m": [
+    0.62,
+    0.23,
+    2.2
+   ]
+  },
+  {
+   "name": "Bench",
+   "tris": 36,
+   "size_m": [
+    1.6,
+    0.42,
+    0.49
+   ]
+  },
+  {
+   "name": "Sack",
+   "tris": 40,
+   "size_m": [
+    0.59,
+    0.54,
+    0.84
+   ]
+  },
+  {
+   "name": "HayBale",
+   "tris": 36,
+   "size_m": [
+    0.86,
+    1.0,
+    0.9
+   ]
+  },
+  {
+   "name": "Table",
+   "tris": 60,
+   "size_m": [
+    1.6,
+    0.9,
+    0.82
+   ]
+  },
+  {
+   "name": "Cart",
+   "tris": 160,
+   "size_m": [
+    2.67,
+    1.14,
+    0.84
+   ]
+  }
+ ],
+ "images": [
+  "01-overview.webp",
+  "02-Barrel.webp",
+  "03-Crate.webp",
+  "04-Fence.webp",
+  "05-Well.webp",
+  "06-LanternPost.webp",
+  "07-Bench.webp",
+  "pin.webp"
+ ],
+ "zipBytes": 2121686
+}

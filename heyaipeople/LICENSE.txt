@@ -1,0 +1,15 @@
+Hey AI People Asset License
+
+You may:
+- Use these assets in personal and commercial projects (games, apps, videos, renders, prototypes), including projects you sell.
+- Modify the assets in any way for use inside your project.
+- Use them in unlimited projects. No attribution required (credit is appreciated).
+
+You may not:
+- Resell, redistribute, share or give away the asset files themselves, modified or not, as standalone assets or as part of another asset pack, template or library.
+- Upload the files to asset stores, marketplaces or public repositories.
+- Use the assets to train AI models or claim them as your own original asset work.
+
+Disclosure: these assets were made with AI-assisted procedural scripts and cleaned in Blender.
+
+Questions: heyaipeople@gmail.com

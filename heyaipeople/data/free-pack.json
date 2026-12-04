@@ -1,0 +1,56 @@
+{
+ "slug": "free-starter",
+ "title": "Free Low Poly Starter Pack",
+ "items": [
+  {
+   "name": "Barrel",
+   "tris": 276,
+   "size_m": [
+    0.83,
+    0.79,
+    1.0
+   ]
+  },
+  {
+   "name": "Crate",
+   "tris": 156,
+   "size_m": [
+    0.82,
+    0.82,
+    0.82
+   ]
+  },
+  {
+   "name": "PineTree",
+   "tris": 56,
+   "size_m": [
+    1.56,
+    1.52,
+    2.55
+   ]
+  },
+  {
+   "name": "RockA",
+   "tris": 20,
+   "size_m": [
+    1.24,
+    0.93,
+    0.87
+   ]
+  },
+  {
+   "name": "Chest",
+   "tris": 76,
+   "size_m": [
+    0.94,
+    0.61,
+    0.79
+   ]
+  }
+ ],
+ "images": [
+  "01-overview.webp",
+  "pin.webp"
+ ],
+ "zipBytes": 2052022
+}

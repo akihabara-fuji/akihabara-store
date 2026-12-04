@@ -1,0 +1,116 @@
+{
+ "slug": "autumn-forest",
+ "title": "Low Poly Autumn Forest Kit",
+ "items": [
+  {
+   "name": "PineTree",
+   "tris": 56,
+   "size_m": [
+    1.56,
+    1.52,
+    2.55
+   ]
+  },
+  {
+   "name": "RoundTree",
+   "tris": 40,
+   "size_m": [
+    1.47,
+    1.44,
+    2.39
+   ]
+  },
+  {
+   "name": "TallTree",
+   "tris": 60,
+   "size_m": [
+    1.1,
+    1.06,
+    2.89
+   ]
+  },
+  {
+   "name": "RockA",
+   "tris": 20,
+   "size_m": [
+    1.24,
+    0.93,
+    0.87
+   ]
+  },
+  {
+   "name": "RockB",
+   "tris": 20,
+   "size_m": [
+    0.7,
+    0.82,
+    0.54
+   ]
+  },
+  {
+   "name": "RockC",
+   "tris": 20,
+   "size_m": [
+    2.22,
+    1.89,
+    1.5
+   ]
+  },
+  {
+   "name": "Bush",
+   "tris": 60,
+   "size_m": [
+    1.19,
+    0.76,
+    0.86
+   ]
+  },
+  {
+   "name": "Stump",
+   "tris": 56,
+   "size_m": [
+    0.64,
+    0.64,
+    0.51
+   ]
+  },
+  {
+   "name": "Log",
+   "tris": 84,
+   "size_m": [
+    1.63,
+    0.44,
+    0.44
+   ]
+  },
+  {
+   "name": "Mushroom",
+   "tris": 48,
+   "size_m": [
+    0.48,
+    0.48,
+    0.5
+   ]
+  },
+  {
+   "name": "LeafPile",
+   "tris": 96,
+   "size_m": [
+    1.12,
+    1.0,
+    0.16
+   ]
+  }
+ ],
+ "images": [
+  "01-overview.webp",
+  "02-PineTree.webp",
+  "03-RoundTree.webp",
+  "04-TallTree.webp",
+  "05-RockA.webp",
+  "06-RockB.webp",
+  "07-RockC.webp",
+  "pin.webp"
+ ],
+ "zipBytes": 2111370
+}
