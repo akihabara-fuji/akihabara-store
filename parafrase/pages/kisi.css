@@ -120,8 +120,8 @@
 .ks-call:active .ks-call-sl{transform:scale(.98)}
 @media(prefers-reduced-motion:reduce){.ks-call *{transition:none!important}}
 /* keranjang */
-.ks-add{align-self:flex-start;font:inherit;font-size:13px;font-weight:700;color:var(--text);background:var(--surface2);border:1px solid var(--dash);border-radius:999px;padding:5px 14px;cursor:pointer;margin-top:8px}
-.ks-add:hover{border-color:var(--btn)}.ks-add.on{background:var(--btn);color:#fff;border-color:var(--btn)}
+.ks-add{align-self:flex-start;font:inherit;font-size:13px;font-weight:800;color:#1a1033;background:#ffcc00;border:1px solid #ffcc00;border-radius:999px;padding:5px 14px;cursor:pointer;margin-top:8px}
+.ks-add:hover{background:#ffd93d;border-color:#ffd93d}.ks-add.on{background:var(--btn);color:#fff;border-color:var(--btn)}
 .ks-cartbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:55;display:none;align-items:center;gap:12px;padding:10px 12px 10px 20px;background:var(--surface);border:1px solid var(--dash);border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:calc(100vw - 24px)}
 .ks-cartbar.on{display:flex}.ks-cartbar span{font-size:14px;font-weight:600;white-space:nowrap}.ks-cartbar .ks-btn{min-height:40px;line-height:40px;padding:0 18px;font-size:14px}
 .ks-ci{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:14px}.ks-ci b{display:block;font-size:12px;color:var(--muted);font-weight:600}.ks-ci div{min-width:0}.ks-ci button{background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer;line-height:1;padding:4px 8px}
