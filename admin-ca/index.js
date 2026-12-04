@@ -164,8 +164,9 @@ module.exports = function mountCaAdmin({ app, express, db, auth, requireAdmin, b
       const paidAudit = db.prepare("SELECT COUNT(*) n FROM orders WHERE doc_type='audit' AND confirmed_at BETWEEN ? AND ? AND COALESCE(confirmed_by,'')<>'gratis' AND status<>'dikembalikan'").get(r.from, r.to).n;
       tr = { views: t.total.views, visitors: t.total.visitors, auditViews, paidAudit, conv: auditVisitors >= 30 ? Math.round(paidAudit / auditVisitors * 1000) / 10 : null, groups: t.groups.slice(0, 6), pages: t.pages.slice(0, 6) };
     } catch { /* statistik opsional */ }
-    return { range: r, posts: p, traffic: tr, ...insights(posts, now, true), orders: cnt, newToday, revenue: paid.reduce((a, x) => a + x.total, 0), paidCount: paid.length, customers: blog.usersCount(), series: days.map(d => series[d]), recent, activity: acts,
-      definitions: { revenue: "Jumlah total pesanan (termasuk Kisi-kisi) yang pembayarannya dikonfirmasi admin dalam rentang (WIB), tanpa pesanan gratis dan dana dikembalikan.", orders: "Pesanan dibuat dalam rentang." } };
+    const createdCount = created.length, orderConv = createdCount ? Math.round(paid.length / createdCount * 1000) / 10 : null;
+    return { range: r, posts: p, traffic: tr, ...insights(posts, now, true), orders: cnt, newToday, revenue: paid.reduce((a, x) => a + x.total, 0), paidCount: paid.length, createdCount, orderConv, customers: blog.usersCount(), series: days.map(d => series[d]), recent, activity: acts,
+      definitions: { revenue: "Jumlah total pesanan (termasuk Kisi-kisi) yang pembayarannya dikonfirmasi admin dalam rentang (WIB), tanpa pesanan gratis dan dana dikembalikan.", orders: "Pesanan dibuat dalam rentang.", orderConv: "Pesanan dikonfirmasi dibagi pesanan dibuat dalam rentang yang sama." } };
   }));
 
   /* ---------------- pesanan ---------------- */

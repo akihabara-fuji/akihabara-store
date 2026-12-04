@@ -243,8 +243,8 @@
       ${d.traffic ? `<div class="grid g4">
         ${stat("chart", num(d.traffic.views), "Tayangan", "dari statistik web", "#/traffic")}
         ${stat("users", num(d.traffic.visitors), "Pengunjung", "dihitung per hari", "#/traffic")}
-        ${stat("search", num(d.traffic.auditViews), "Tayangan halaman Audit", "orang yang membuka Audit", "#/traffic")}
-        ${stat("card", num(d.traffic.paidAudit), "Pesanan audit berbayar", d.traffic.conv != null ? `konversi ${String(d.traffic.conv).replace(".", ",")}% dari pengunjung Audit` : "konversi tampil bila pengunjung Audit cukup", "#/orders?kind=audit")}
+        ${stat("wallet", rp(d.revenue), "Pendapatan periode ini", `${num(d.paidCount)} pesanan dikonfirmasi`, "#/orders")}
+        ${stat("card", d.orderConv != null ? String(d.orderConv).replace(".", ",") + "%" : "–", "Tingkat konversi pesanan", d.createdCount ? `${num(d.paidCount)} dari ${num(d.createdCount)} pesanan dibuat` : "belum ada pesanan di periode ini", "#/orders")}
       </div>
       <div class="card"><div class="hd"><h2>Tayangan per halaman</h2><a class="small" href="#/traffic">Detail →</a></div><div class="bd" style="display:flex;flex-direction:column;gap:8px">${d.traffic.groups.map(x => `<div style="display:flex;justify-content:space-between;padding:10px;border-radius:10px;background:var(--surface2,rgba(127,127,127,.1))"><span>${esc(x.name)}</span><b>${num(x.views)}</b></div>`).join("") || '<div class="muted">Belum ada data.</div>'}</div></div>` : ""}
       <div class="grid g-main">
