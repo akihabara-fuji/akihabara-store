@@ -10,9 +10,16 @@
   st.textContent = "html{background:var(--bg)}body{background:transparent!important}@media print{canvas[aria-hidden]{display:none!important}}";
   document.head.appendChild(st); document.body.insertBefore(cv, document.body.firstChild);
   var W, H, D, GAP = 44, cols, rows, px = -999, py = -999, tx = -999, ty = -999, act = 0, rip = [], raf = 0, col = [255, 204, 0], alpha = .075, last = 0;
+  function hexToRgb(h) {
+    h = String(h || "").trim().replace(/^#/, "");
+    if (h.length === 3) h = h.split("").map(function (c) { return c + c; }).join("");
+    if (!/^[0-9a-f]{6}$/i.test(h)) return null;
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
   function colors() {
     var dark = document.documentElement.getAttribute("data-theme") !== "light";
-    col = dark ? [255, 204, 0] : [180, 83, 9]; alpha = dark ? .095 : .11;
+    var v = getComputedStyle(document.documentElement).getPropertyValue("--acc"), rgb = hexToRgb(v);
+    col = rgb || (dark ? [255, 204, 0] : [180, 83, 9]); alpha = dark ? .095 : .11;
   }
   function size() {
     D = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;

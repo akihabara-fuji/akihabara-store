@@ -395,6 +395,13 @@ const MIGRATIONS = [
     db.exec("UPDATE kisi_mk SET harga=79000 WHERE file_path IS NULL AND harga<>79000");
     db.exec("UPDATE kisi_mk SET harga=50000 WHERE file_path IS NOT NULL AND harga<>50000");
   },
+  /* Ganti tema aktif catatanakademik.com ke Slate Dark Merah (21st.dev slate-dark), atas permintaan Dika 4 Des 2026. */
+  db => {
+    const now = Date.now();
+    db.prepare(`INSERT INTO settings(key,value,updated_by,updated_at) VALUES('ca_tema',?,?,?)
+      ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_by=excluded.updated_by, updated_at=excluded.updated_at`)
+      .run(JSON.stringify("slate"), "migrasi-tema", now);
+  },
 ];
 
 
