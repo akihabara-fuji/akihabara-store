@@ -14,10 +14,16 @@
       "seoTitle": "Low Poly Medieval Village Props for Unity, Godot & Unreal",
       "short": "10 stylized village props: barrels, crates, a well, a cart, fences and more.",
       "desc": "A small, consistent set of low poly medieval props for building villages, markets and farm scenes. Every model uses flat colors (no texture maps), a real-world meter scale, and a pivot at the bottom center, so you can drop them into a scene and snap them to the ground.",
-      "price": 9,
+      "price": 5,
       "itch": "",
       "gumroad": "",
-      "tags": ["medieval", "village", "props", "low poly", "stylized"]
+      "tags": [
+        "medieval",
+        "village",
+        "props",
+        "low poly",
+        "stylized"
+      ]
     },
     {
       "slug": "low-poly-autumn-forest-kit",
@@ -26,10 +32,17 @@
       "seoTitle": "Low Poly Autumn Forest Kit: Trees, Rocks & Nature Assets",
       "short": "11 autumn nature assets: three tree types, rocks, a bush, a stump, a log and more.",
       "desc": "Orange, red and yellow foliage for fall levels, cozy games and game jam prototypes. The kit mixes tree shapes and rock sizes so a few pieces cover a whole clearing. Flat colors only, meter scale, pivots at the base.",
-      "price": 7,
+      "price": 4,
       "itch": "",
       "gumroad": "",
-      "tags": ["nature", "forest", "trees", "rocks", "autumn", "low poly"]
+      "tags": [
+        "nature",
+        "forest",
+        "trees",
+        "rocks",
+        "autumn",
+        "low poly"
+      ]
     },
     {
       "slug": "low-poly-dungeon-props",
@@ -38,10 +51,16 @@
       "seoTitle": "Low Poly Dungeon Props Pack for Unity, Godot & Roblox",
       "short": "9 dungeon pieces: a chest, pillars, a wall torch, wall and floor modules, loot.",
       "desc": "Everything a small dungeon room needs: a treasure chest, intact and broken pillars, a wall torch with an emissive flame, modular wall and floor pieces, a door, a potion and a coin pile. Flat colors only, meter scale, pivots at the base.",
-      "price": 12,
+      "price": 6,
       "itch": "",
       "gumroad": "",
-      "tags": ["dungeon", "rpg", "props", "modular", "low poly"]
+      "tags": [
+        "dungeon",
+        "rpg",
+        "props",
+        "modular",
+        "low poly"
+      ]
     }
   ],
   "free": {
