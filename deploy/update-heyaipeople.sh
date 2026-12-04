@@ -18,8 +18,18 @@ rollback(){ echo "ROLLBACK dari $BK"; find "$ROOT" -mindepth 1 -delete; tar xzf 
 trap 'echo "GAGAL di baris $LINENO: $BASH_COMMAND"; rollback; rm -rf "$TMP"' ERR
 curl -fsSL "https://codeload.github.com/akihabara-fuji/akihabara-store/tar.gz/$C" | tar xz -C "$TMP" --wildcards '*/heyaipeople/dist/*' --strip-components=3
 [ -f "$TMP/index.html" ] && [ -f "$TMP/sitemap.xml" ]
-[ -f "$ROOT/index.html" ] && cp -a "$ROOT/index.html" "$ROOT/index-prompt-lama.html.bak" || true
+OLDMAP=$(mktemp); cp -a "$ROOT/sitemap.xml" "$OLDMAP" 2>/dev/null || true
 cp -a "$TMP/." "$ROOT/"
+# pertahankan entri blog dari sitemap lama (blog dikelola hp-admin)
+python3 - "$OLDMAP" "$ROOT/sitemap.xml" <<'PY'
+import re,sys
+old=open(sys.argv[1]).read() if __import__('os').path.getsize(sys.argv[1]) else ''
+new=open(sys.argv[2]).read()
+keep=[u for u in re.findall(r'<url>[\s\S]*?</url>',old) if '/blog' in u]
+open(sys.argv[2],'w').write(new.replace('</urlset>','\n'.join(keep)+'\n</urlset>'))
+print('blog di sitemap:',len(keep))
+PY
+rm -f "$OLDMAP"
 chown -R "$OWN" "$ROOT"
 rm -rf "$TMP"
 c(){ curl -s -o /dev/null -w '%{http_code}' --resolve "$DOM:443:127.0.0.1" "https://$DOM$1"; }
