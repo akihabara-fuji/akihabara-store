@@ -337,7 +337,7 @@ const MIGRATIONS = [
     db.exec(`
     CREATE TABLE IF NOT EXISTS kisi_mk (
       id INTEGER PRIMARY KEY AUTOINCREMENT, kode TEXT NOT NULL UNIQUE, nama TEXT NOT NULL, jenis TEXT NOT NULL DEFAULT 'Objektif',
-      periode TEXT NOT NULL DEFAULT '20262', slug TEXT NOT NULL UNIQUE, harga INTEGER NOT NULL DEFAULT 50000, tampil INTEGER NOT NULL DEFAULT 1,
+      periode TEXT NOT NULL DEFAULT '20262', slug TEXT NOT NULL UNIQUE, harga INTEGER NOT NULL DEFAULT 79000, tampil INTEGER NOT NULL DEFAULT 1,
       soal TEXT NOT NULL DEFAULT '[]', file_path TEXT, file_name TEXT, created_at INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE IF NOT EXISTS kisi_voucher (
       code TEXT PRIMARY KEY, pct INTEGER NOT NULL, kuota INTEGER NOT NULL DEFAULT 1, terpakai INTEGER NOT NULL DEFAULT 0, berlaku_sampai INTEGER,
@@ -354,7 +354,7 @@ const MIGRATIONS = [
     `);
     const slugOf = require("./kisi").slugOf;
     const { MK } = require("./kisi-seed");
-    const ins = db.prepare("INSERT OR IGNORE INTO kisi_mk (kode,nama,jenis,periode,slug,harga,tampil,soal,created_at) VALUES (?,?,?,?,?,50000,1,?,?)");
+    const ins = db.prepare("INSERT OR IGNORE INTO kisi_mk (kode,nama,jenis,periode,slug,harga,tampil,soal,created_at) VALUES (?,?,?,?,?,79000,1,?,?)");
     const now = Date.now();
     for (const [kode, jenis, nama, soal] of MK) ins.run(kode, nama, jenis, "20262", slugOf(kode, nama), JSON.stringify(soal), now);
   },
@@ -365,7 +365,7 @@ const MIGRATIONS = [
     const txt = require("fs").readFileSync(require("path").join(__dirname, "kisi-daftar.txt"), "utf8");
     const rows = txt.split("\n").map(l => l.trim()).filter(Boolean).map(l => { const [kode, j, ...n] = l.split("|"); return { kode: kode.trim(), j: (j || "").trim(), nama: n.join("|").trim() }; })
       .filter(r => /^[A-Z]{4}\d{4}$/.test(r.kode) && r.nama).sort((a, b) => (a.kode < b.kode ? -1 : a.kode > b.kode ? 1 : 0));
-    const ins = db.prepare("INSERT OR IGNORE INTO kisi_mk (kode,nama,jenis,periode,slug,harga,tampil,soal,created_at) VALUES (?,?,?,?,?,50000,1,'[]',?)");
+    const ins = db.prepare("INSERT OR IGNORE INTO kisi_mk (kode,nama,jenis,periode,slug,harga,tampil,soal,created_at) VALUES (?,?,?,?,?,79000,1,'[]',?)");
     const now = Date.now();
     db.transaction(() => { for (const r of rows) ins.run(r.kode, r.nama, r.j[0] === "O" ? "Objektif" : r.j[0] === "U" ? "Uraian" : "", r.j.endsWith("1") ? "20261" : "20262", slugOf(r.kode, r.nama), now); })();
   },
@@ -389,6 +389,11 @@ const MIGRATIONS = [
   /* Pembayaran gateway (DOKU): asal pelunasan dan nomor referensi tercatat di pesanan supaya bisa dicocokkan dengan mutasi. */
   db => {
     for (const c of ["pay_via TEXT", "pay_ref TEXT", "pay_url TEXT", "pay_at INTEGER"]) db.exec("ALTER TABLE kisi_pesanan ADD COLUMN " + c);
+  },
+  /* Harga standar kisi-kisi: belum ada file 79k, sudah ada file 50k. Jalan otomatis sekali saat deploy, bukan nunggu admin klik tombol. */
+  db => {
+    db.exec("UPDATE kisi_mk SET harga=79000 WHERE file_path IS NULL AND harga<>79000");
+    db.exec("UPDATE kisi_mk SET harga=50000 WHERE file_path IS NOT NULL AND harga<>50000");
   },
 ];
 
