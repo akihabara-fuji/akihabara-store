@@ -100,6 +100,7 @@
 /* Pembaruan edukasi: banner, tab pill bisa digeser, Pustaka Prompt, perbaikan Bedah Data UT */
 .kt-ban{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:0 0 18px;padding:11px 16px;border-radius:14px;background:#fff4e5;color:#7a3d00;font-size:14px;line-height:1.5}.kt-ban a{font-weight:700;color:inherit;text-decoration:underline;text-underline-offset:3px}
 [data-theme=dark] .kt-ban{background:#3a2a12;color:#ffd9a0}
+.kt-cta{display:flex;gap:12px 18px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:0 0 20px;padding:16px 20px;border-radius:14px;background:var(--soft);border:1px solid var(--vi)}.kt-cta p{margin:0;font-size:15px;line-height:1.5}.kt-cta .kt-b{flex:none}
 @media(max-width:700px){.kt-tabs,.kt-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}.kt-tabs::-webkit-scrollbar,.kt-chips::-webkit-scrollbar{display:none}.kt-tabs button,.kt-chips button{flex:0 0 auto;white-space:nowrap}}
 .pp-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}@media(max-width:700px){.pp-grid{grid-template-columns:1fr}}
 .pp-card{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--dash);border-radius:16px;background:var(--surface);min-width:0}.pp-card[hidden]{display:none}

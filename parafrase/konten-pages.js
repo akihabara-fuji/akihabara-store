@@ -51,6 +51,7 @@ module.exports = function build(app) {
     const mat = k.materiPub().map(k.matView).map(m => ({ id: m.id, j: m.jenis, t: m.tahap, ju: m.judul, mk: m.mk, v: !!m.video, at: m.at, hit: m.hit }));
     const body = `<main class="wrap kt">
 ${BAN}<section class="kt-hd"><h1>Kelas Tuton</h1><p>Belajar tuton UT dengan langkah yang jelas. Pilih jenisnya, semua ada di bawah.</p></section>
+<section class="kt-cta"><p>Mau lebih intens? Belajar <b>langsung dipandu admin via Zoom</b> sampai paham.</p><a class="kt-b" href="https://wa.me/6285722227544?text=${encodeURIComponent("Halo admin, saya mau tanya kelas Tuton yang dipandu lewat Zoom.")}" target="_blank" rel="noopener">Chat admin, dapatkan kelasnya →</a></section>
 <div class="kt-tabs" role="tablist" aria-label="Pilih jenis tuton">${tabs}</div>
 ${panels}
 <section class="kt-sec" id="materi"><h2>Cari materi</h2>
