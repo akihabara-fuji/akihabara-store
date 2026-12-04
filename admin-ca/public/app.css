@@ -228,14 +228,11 @@ table.t input[type=checkbox]{width:17px;height:17px;cursor:pointer;accent-color:
   --solid:#13213f;
   --glass:rgba(255,255,255,.075);--glass2:rgba(255,255,255,.045);--glass-b:rgba(255,255,255,.14);
   --bgA:#0e3d4f;--bgB:#0b2547;--bgC:#0a5a63;--gshadow:0 14px 44px rgba(0,0,0,.35);
-  --side:rgba(255,255,255,.07);
 }
 body{background:radial-gradient(900px 600px at 8% 0%,var(--bgC),transparent 60%),radial-gradient(900px 700px at 100% 100%,var(--bgA),transparent 60%),linear-gradient(135deg,var(--bgB),var(--bgA));background-attachment:fixed;background-color:var(--bgB)}
 .shell{padding:14px;gap:14px;grid-template-columns:262px minmax(0,1fr)}
-.side{top:14px;height:calc(100vh - 28px);border-radius:24px;border:1px solid var(--glass-b);box-shadow:var(--gshadow);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3)}
-html:not([data-theme=dark]) .side{background:rgba(255,255,255,.55);color:#16324f;--side-text:#16324f;--side-muted:#58708c;--side2:rgba(80,130,190,.16)}
-html:not([data-theme=dark]) .side .brand,html:not([data-theme=dark]) .side .me b{color:#0b1a36}
-html:not([data-theme=dark]) .side a.nav:hover,html:not([data-theme=dark]) .side button.subtog:hover{color:#0b1a36}
+/* Menu admin (sidebar) tetap solid navy/hitam di kedua tema, tidak ikut gaya kaca di atas. */
+.side{top:14px;height:calc(100vh - 28px);border-radius:24px;background:var(--side);box-shadow:var(--gshadow)}
 .side a.nav.on{background:var(--acc-grad);color:#fff;box-shadow:0 6px 18px rgba(47,123,255,.38)}
 .top{top:14px;border:1px solid var(--glass-b);border-radius:18px;background:var(--glass);box-shadow:var(--gshadow);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 .page{padding:18px 4px 48px}
@@ -258,8 +255,7 @@ dialog.dlg,.menu,.toast,.login-card{background:var(--solid)}
 @keyframes glin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media (max-width:860px){
   .shell{padding:8px;grid-template-columns:minmax(0,1fr)}
-  .side{top:0;height:100vh;border-radius:0 24px 24px 0;background:var(--side);backdrop-filter:none;-webkit-backdrop-filter:none}
-  html:not([data-theme=dark]) .side{background:#eef4fb}
+  .side{top:0;height:100vh;border-radius:0 24px 24px 0;background:var(--side)}
   .top{top:8px}
   .page{padding:14px 2px 40px}
 }
