@@ -50,8 +50,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .side button.subtog i{font-style:normal;transition:transform .15s}
 .side button.subtog[aria-expanded="false"] i{transform:rotate(-90deg)}
 .subs[hidden]{display:none}
-.side a.nav .cnt{margin-left:auto;min-width:22px;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.12);font-size:11.5px;text-align:center}
-.side a.nav.on .cnt{background:rgba(255,255,255,.25)}
+.cnt{display:inline-flex;min-width:18px;height:18px;padding:0 6px;border-radius:999px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;align-items:center;justify-content:center;line-height:1}
+.cnt:empty{display:none}
+.side a.nav .cnt{margin-left:auto}
 .side svg{flex:none;width:17px;height:17px}
 .side .me{margin-top:auto;padding:12px 10px 0;border-top:1px solid rgba(255,255,255,.08);font-size:13px}
 .side .me b{display:block;color:#fff}.side .me small{color:var(--side-muted)}

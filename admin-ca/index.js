@@ -122,7 +122,8 @@ module.exports = function mountCaAdmin({ app, express, db, auth, requireAdmin, b
     const burst = Object.entries(byDay).filter(([, n]) => n >= 5).map(([d, n]) => `${d} (${n})`);
     if (burst.length) add("warn", `Artikel terbit serentak dalam 7 hari terakhir: ${burst.join(", ")}. Sebar 2–3 per minggu dengan status Terjadwal.`, "#/posts");
     const pairs = [], acad = live.filter(x => !["social", "ai", "viral"].includes(x.topic));
-    for (let i = 0; i < acad.length && pairs.length < 5; i++) for (let j = i + 1; j < acad.length && pairs.length < 5; j++) if (seo.similarity(acad[i].title, acad[j].title) >= 0.6) pairs.push(`“${String(acad[i].title).slice(0, 48)}” dan “${String(acad[j].title).slice(0, 48)}”`);
+    const trunc = s => { s = String(s); return s.length > 48 ? s.slice(0, 48).trimEnd() + "…" : s; };
+    for (let i = 0; i < acad.length && pairs.length < 5; i++) for (let j = i + 1; j < acad.length && pairs.length < 5; j++) if (seo.similarity(acad[i].title, acad[j].title) >= 0.6) pairs.push(`“${trunc(acad[i].title)}” dan “${trunc(acad[j].title)}”`);
     if (pairs.length) add("warn", `Judul yang bersaing untuk kata kunci sama: ${pairs.join("; ")}. Gabungkan lewat redirect 301.`, "#/posts");
     const waiting = db.prepare("SELECT COUNT(*) n FROM orders WHERE status='menunggu_verifikasi' AND updated_at<?").get(now - 6 * 3600e3).n;
     if (waiting) add("bad", `${waiting} pesanan menunggu konfirmasi pembayaran lebih dari 6 jam.`, "#/orders");
