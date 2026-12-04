@@ -4,6 +4,9 @@
 const fs = require("fs");
 const path = require("path");
 const GRAD = { Sosial: "linear-gradient(135deg,#d9d2ff,#b9a9ff)", Kebersamaan: "linear-gradient(135deg,#c9efe8,#8fd6c8)", Akademik: "linear-gradient(135deg,#ffe3c2,#ffc27a)" };
+/* Cover ilustrasi per kategori Kelas Tuton (bukan foto asli, dekoratif saja; judul tetap teks yang bisa dibaca/dicari). */
+const TJ_COVER = { diskusi: "tuton-diskusi.webp", tugas: "tuton-tugas.webp", makalah: "tuton-makalah.webp", jurnal: "tuton-jurnal.webp", metopen: "tuton-metopen.webp" };
+const tjCover = id => TJ_COVER[id] ? "/ruangakademikut/assets/" + TJ_COVER[id] : "";
 const DISC = "Catatan Akademik adalah situs informasi independen dan bukan situs resmi Universitas Terbuka.";
 const jsonIn = o => JSON.stringify(o).replace(/</g, "\\u003c");
 
@@ -41,7 +44,7 @@ module.exports = function build(app) {
       const j = k.jenisOf(id);
       const steps = j.steps.map((s, i) => `<li><span class="n">${i + 1}</span><span><b>${E(s.t)}</b>${s.d ? `<small>${E(s.d)}</small>` : ""}${s.video ? `<button type="button" class="yt-mini" data-id="${s.video}">▶ Tonton video langkah ${i + 1}</button>` : ""}</span></li>`).join("");
       return `<section class="kt-panel card ${id === cur ? "on" : ""}" id="p-${id}" data-j="${id}" role="tabpanel" aria-label="${E(j.label)}">
-<div class="kt-ph"><h2>${E(j.title)}</h2><p>${E(j.desc)}</p></div>
+<div class="kt-ph">${tjCover(id) ? `<img class="kt-cv" src="${tjCover(id)}" alt="" width="960" height="540" loading="${id === cur ? "eager" : "lazy"}">` : ""}<div class="kt-ph-t"><h2>${E(j.title)}</h2><p>${E(j.desc)}</p></div></div>
 <div class="kt-grid">${ytBox(j.video, "Video: alur " + j.label.toLowerCase())}<ol class="kt-steps">${steps}</ol></div>
 <div class="kt-act"><a class="kt-b" href="${E(j.panduan || "#materi")}" data-materi="${id}">Buka panduan lengkap →</a><button type="button" class="kt-b2" data-prompt="${id}" aria-expanded="false">Template prompt Gemini</button></div>
 <div class="kt-prompt" id="pr-${id}" hidden><div class="kt-pt">Template prompt: uji kerangka</div><pre>${E(j.prompt)}</pre><button type="button" class="kt-copy" data-copy="pr-${id}">Salin prompt</button><p class="muted">AI membantumu memahami dan menguji ide. Isi jawaban, pengecekan sumber, dan kalimat akhir tetap di tanganmu. Ketentuan UT dan tutor selalu jadi acuan.</p></div>
@@ -59,10 +62,10 @@ ${panels}
 <div class="kt-list" id="ktList" aria-live="polite"></div><div class="kt-pg"><span id="ktCount"></span><span id="ktPg"></span></div>
 <div class="kt-two kt-tp"><div><h3>Terbaru</h3><ul id="ktNew" class="kt-ln"></ul></div><div><h3>Populer</h3><ul id="ktPop" class="kt-ln"></ul></div></div>
 <script type="application/json" id="ktData">${jsonIn(mat)}</script>
-<script type="application/json" id="ktJ">${jsonIn(k.D.KEYS.map(id => ({ id, label: k.D.J[id].label })))}</script></section>
+<script type="application/json" id="ktJ">${jsonIn(k.D.KEYS.map(id => ({ id, label: k.D.J[id].label, cv: tjCover(id) })))}</script></section>
 ${pustaka(k)}
 ${testimoni()}
-<p class="kt-dis">${E(DISC)} Konten bersifat edukasi dan tidak menggantikan ketentuan resmi UT.</p></main><script src="/ruangakademikut/assets/konten.js?v=2" defer></script>`;
+<p class="kt-dis">${E(DISC)} Konten bersifat edukasi dan tidak menggantikan ketentuan resmi UT.</p></main><script src="/ruangakademikut/assets/konten.js?v=3" defer></script>`;
     return { title: "Kelas Tuton: belajar diskusi, tugas, makalah, jurnal, metopen UT", desc: "Kelas Tuton: lima langkah, video, dan template prompt Gemini untuk diskusi, tugas, makalah, jurnal, dan metopen UT. Situs independen, bukan situs resmi UT.", canon: "/ruangakademikut/tutorial-online", body };
   }
 
@@ -70,13 +73,13 @@ ${testimoni()}
     const k = K(), E = k.E, m = k.materiPub().find(x => x.id === id); if (!m) return null;
     const v = k.matView(m), j = k.D.J[v.jenis];
     const body = `<main class="wrap kt"><nav class="kt-bc" aria-label="Breadcrumb"><a href="/ruangakademikut/tutorial-online?j=${v.jenis}">Kelas Tuton</a> › <a href="/ruangakademikut/tutorial-online?j=${v.jenis}">${E(j.label)}</a></nav>
-<section class="kt-hd"><h1>${E(v.judul)}</h1><p>${E(v.ringkas)}</p><div class="kt-badges"><span>${E(j.label)}</span><span>${E(v.tahap)}</span>${v.mk ? `<span>${E(v.mk)}</span>` : ""}</div></section>
+<section class="kt-hd kt-hd-m">${tjCover(v.jenis) ? `<img class="kt-cv" src="${tjCover(v.jenis)}" alt="" width="960" height="540" loading="eager">` : ""}<div class="kt-ph-t"><h1>${E(v.judul)}</h1><p>${E(v.ringkas)}</p><div class="kt-badges"><span>${E(j.label)}</span><span>${E(v.tahap)}</span>${v.mk ? `<span>${E(v.mk)}</span>` : ""}</div></div></section>
 <section class="kt-panel card on">${ytBox(v.video, "Video: " + v.judul)}
 ${v.langkah.length ? `<ol class="kt-steps" style="margin-top:20px">${v.langkah.map((s, i) => `<li><span class="n">${i + 1}</span><span><b>${E(s)}</b></span></li>`).join("")}</ol>` : ""}
 ${v.prompt ? `<div class="kt-prompt" id="pr-m"><div class="kt-pt">Template prompt Gemini</div><pre>${E(v.prompt)}</pre><button type="button" class="kt-copy" data-copy="pr-m">Salin prompt</button></div>` : ""}
 ${v.check.length ? `<h3>Checklist sebelum kirim</h3><ul class="kt-ck">${v.check.map(c => `<li><label><input type="checkbox"> ${E(c)}</label></li>`).join("")}</ul>` : ""}
 <p class="muted"><b>Sumber:</b> ${E(v.sumber)}</p></section>
-<p class="kt-dis">${E(DISC)}</p></main><script src="/ruangakademikut/assets/konten.js?v=2" defer></script>`;
+<p class="kt-dis">${E(DISC)}</p></main><script src="/ruangakademikut/assets/konten.js?v=3" defer></script>`;
     return { title: v.judul + " | Kelas Tuton", desc: v.ringkas || (v.judul + ": panduan Kelas Tuton."), canon: "/ruangakademikut/tutorial-online/materi/" + v.id, body };
   }
 
@@ -90,7 +93,7 @@ ${v.check.length ? `<h3>Checklist sebelum kirim</h3><ul class="kt-ck">${v.check.
 <div class="kt-tabs" id="kmTabs" role="group" aria-label="Saring kegiatan">${tabs}</div>
 <section class="km-grid" id="kmGrid">${done.length ? done.map(card).join("") : '<p class="kt-empty">Belum ada kegiatan yang dipublikasikan. Kegiatan yang sudah dilaksanakan akan tampil di sini beserta dokumentasinya.</p>'}</section>
 <section class="kt-sec"><h2>Akan datang</h2>${plan.length ? plan.map(x => `<div class="km-plan"><div><span class="km-tag">Rencana</span><div class="km-t">${E(x.judul)}</div><div class="km-m">${x.tanggal ? E(k.tgl(x.tanggal)) : "Tanggal belum ditentukan"}${x.tempat ? " · " + E(x.tempat) : ""}</div></div><a class="kt-b2" href="/grup?dari=komunitas">Ikuti kabar</a></div>`).join("") : `<div class="km-plan"><div><span class="km-tag">Rencana</span><div class="km-t">Belum ada rencana kegiatan yang diumumkan.</div></div><a class="kt-b2" href="/grup?dari=komunitas">Ikuti kabar</a></div>`}</section>
-<p class="kt-dis">${E(DISC)} Kegiatan komunitas diselenggarakan secara mandiri.</p></main><script src="/ruangakademikut/assets/konten.js?v=2" defer></script>`;
+<p class="kt-dis">${E(DISC)} Kegiatan komunitas diselenggarakan secara mandiri.</p></main><script src="/ruangakademikut/assets/konten.js?v=3" defer></script>`;
     return { title: "Komunitas: jurnal kegiatan sosial, kebersamaan, dan akademik", desc: "Jurnal kegiatan komunitas Catatan Akademik: sosial, kebersamaan, dan acara kuliah, lengkap dengan dokumentasi dan laporan dana. Situs independen, bukan situs resmi UT.", canon: "/ruangakademikut/komunitas", body };
   }
 
@@ -112,7 +115,7 @@ ${x.cerita ? `<section class="kt-sec"><h2>Ceritanya</h2>${x.cerita.split(/\n{2,}
 ${dana}
 ${gal || x.video ? `<section class="kt-sec"><h2>Dokumentasi</h2>${gal ? `<div class="kg-gal">${gal}</div>` : ""}${x.video ? ytBox(x.video, "Video kegiatan") : ""}</section>` : ""}
 ${x.terima ? `<section class="kt-sec"><h2>Terima kasih</h2><p>${E(x.terima)}</p></section>` : ""}
-<p class="kt-dis">${E(DISC)}</p></main><script src="/ruangakademikut/assets/konten.js?v=2" defer></script>`;
+<p class="kt-dis">${E(DISC)}</p></main><script src="/ruangakademikut/assets/konten.js?v=3" defer></script>`;
     return { title: x.judul + " | Komunitas", desc: (x.cerita || x.judul).slice(0, 150), canon: "/ruangakademikut/kegiatan/" + x.slug, body };
   }
 
@@ -142,7 +145,7 @@ ${testimoni()}
 <section class="kt-sec rv pf-honest"><h2>Status, dengan jujur</h2><p>Ini inisiatif independen. Belum ada penunjukan atau afiliasi resmi dengan Universitas Terbuka maupun Google. Semua kegiatan dan angka di halaman ini bersumber dari dokumentasi yang bisa ditunjukkan.</p></section>
 <section class="kt-sec rv pf-end"><h2>Mau belajar bareng atau berkolaborasi?</h2><p>Mulai dari Kelas Tuton, ikut kegiatan komunitas, atau simpan portofolio lengkap.</p><div class="pf-cta"><a class="kt-b" href="/ruangakademikut/tutorial-online">Buka Kelas Tuton</a><button type="button" class="kt-b2" id="pfPdf">${pf.unduh ? "" : "Simpan halaman ini sebagai PDF"}</button>${pf.unduh ? `<a class="kt-b2" href="${E(pf.unduh)}">Unduh portofolio (PDF)</a>` : ""}</div></section>
 ${old ? `<details class="kt-more pf-pol"><summary>Kebijakan editorial dan batasan layanan</summary>${old}<p class="muted"><a href="/ms/privasi">Kebijakan Privasi</a> · <a href="/ms/ketentuan">Ketentuan Layanan</a></p></details>` : ""}
-<p class="kt-dis">${E(DISC)}</p></main></div><script src="/ruangakademikut/assets/konten.js?v=2" defer></script>`;
+<p class="kt-dis">${E(DISC)}</p></main></div><script src="/ruangakademikut/assets/konten.js?v=3" defer></script>`;
     return { title: "Tentang dan Portofolio | Catatan Akademik", desc: "Portofolio Catatan Akademik: inisiatif belajar independen mahasiswa UT tentang tuton, literasi AI, dan komunitas. Bukan situs resmi UT.", canon: "/ruangakademikut/tentang", body };
   }
 

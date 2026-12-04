@@ -41,8 +41,24 @@
 .kt-sec{margin-top:40px}
 .kt-find input[type=search]{width:100%;min-height:48px;padding:0 16px;border:1px solid var(--dash);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;margin-bottom:12px;box-sizing:border-box}
 .kt-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
-.kt-row{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);text-decoration:none;transition:transform .15s,border-color .15s}.kt-row:hover{transform:translateY(-2px);border-color:var(--vi)}
-.kt-th{flex:0 0 72px;height:48px;border-radius:10px;background:linear-gradient(135deg,#241c5c,#4a2fd6);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px}.kt-row b{display:block}.kt-row small{color:var(--muted)}.kt-row em{margin-left:auto;font-style:normal;font-weight:700;color:var(--link,var(--vi))}
+.kt-row{display:flex;align-items:center;gap:14px;padding:10px 14px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);text-decoration:none;transition:transform .15s,border-color .15s}.kt-row:hover{transform:translateY(-2px);border-color:var(--vi)}
+.kt-rcv{flex:none;width:64px;height:36px;border-radius:8px;object-fit:cover;background:var(--surface2)}
+.kt-th{flex:none;padding:3px 9px;border-radius:999px;background:var(--surface2);color:var(--muted);font-size:11px;font-weight:600;white-space:nowrap}.kt-row b{display:block}.kt-row small{color:var(--muted)}.kt-row em{margin-left:auto;font-style:normal;font-weight:700;color:var(--link,var(--vi))}
+/* Cover kategori Kelas Tuton: ilustrasi 16:9, dekoratif, judul tetap teks biasa */
+.kt-ph{position:relative;margin:0 0 20px;border-radius:16px;overflow:hidden}
+.kt-cv{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;max-height:220px}
+.kt-ph-t{padding:18px clamp(16px,3vw,28px) 4px}
+.kt-ph .kt-ph-t{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:18px clamp(16px,3vw,28px);background:linear-gradient(0deg,rgba(0,0,0,.72) 0%,rgba(0,0,0,.35) 55%,rgba(0,0,0,0) 100%)}
+.kt-ph .kt-ph-t h2,.kt-ph .kt-ph-t p{color:#fff}
+.kt-ph:not(:has(.kt-cv)) .kt-ph-t{position:static;background:none;padding:0}
+.kt-ph:not(:has(.kt-cv)) .kt-ph-t h2,.kt-ph:not(:has(.kt-cv)) .kt-ph-t p{color:inherit}
+.kt-hd-m{position:relative;border-radius:16px;overflow:hidden;margin-bottom:22px}
+.kt-hd-m .kt-cv{max-height:260px}
+.kt-hd-m .kt-ph-t{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:20px clamp(16px,3vw,28px);background:linear-gradient(0deg,rgba(0,0,0,.72) 0%,rgba(0,0,0,.3) 55%,rgba(0,0,0,0) 100%)}
+.kt-hd-m .kt-ph-t h1,.kt-hd-m .kt-ph-t p{color:#fff}
+.kt-hd-m:not(:has(.kt-cv)) .kt-ph-t{position:static;background:none;padding:0}
+.kt-hd-m:not(:has(.kt-cv)) .kt-ph-t h1,.kt-hd-m:not(:has(.kt-cv)) .kt-ph-t p{color:inherit}
+@media(max-width:480px){.kt-rcv{display:none}}
 .kt-pg{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;font-size:14px;color:var(--muted)}.kt-pg button{min-width:38px;min-height:38px;border-radius:10px;border:1px solid var(--dash);background:var(--surface);color:var(--text);font:inherit;font-weight:700;cursor:pointer;margin-left:6px}.kt-pg button.on{background:var(--vi);border-color:var(--vi);color:#fff}
 .kt-empty{padding:18px;border:1px dashed var(--dash);border-radius:14px;color:var(--muted);margin:10px 0}
 .kt-tm{display:flex;flex-wrap:wrap;gap:16px}.kt-tm figure{flex:1 1 260px;margin:0;padding:20px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}.kt-tm blockquote{margin:0 0 10px;line-height:1.6}.kt-tm figcaption{font-size:13px;color:var(--muted)}

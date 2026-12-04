@@ -29,7 +29,7 @@
   if (tabs.length) {
     var cur = "diskusi", mat = [], tahap = "", q = "", pg = 1, PER = 10, panels = $$(".kt-panel");
     try { mat = JSON.parse($("#ktData").textContent); } catch (e) {}
-    var jn = {}; try { JSON.parse($("#ktJ").textContent).forEach(function (j) { jn[j.id] = j.label; }); } catch (e) {}
+    var jn = {}, jc = {}; try { JSON.parse($("#ktJ").textContent).forEach(function (j) { jn[j.id] = j.label; jc[j.id] = j.cv || ""; }); } catch (e) {}
     var setJ = function (j, push) {
       cur = j; tabs.forEach(function (b) { var on = b.getAttribute("data-j") === j; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
       panels.forEach(function (p) { p.classList.toggle("on", p.getAttribute("data-j") === j); });
@@ -38,7 +38,7 @@
     };
     var qj = new URL(location.href).searchParams.get("j");
     tabs.forEach(function (b) { b.addEventListener("click", function () { setJ(b.getAttribute("data-j")); }); });
-    var li = function (m) { return '<a class="kt-row" href="/ruangakademikut/tutorial-online/materi/' + m.id + '"><span class="kt-th">' + (m.v ? "▶ video" : "teks") + '</span><span><b></b><small></small></span><em>Buka →</em></a>'; };
+    var li = function (m) { return '<a class="kt-row" href="/ruangakademikut/tutorial-online/materi/' + m.id + '">' + (jc[m.j] ? '<img class="kt-rcv" src="' + jc[m.j] + '" alt="" width="64" height="36" loading="lazy">' : '') + '<span class="kt-th">' + (m.v ? "▶ video" : "teks") + '</span><span><b></b><small></small></span><em>Buka →</em></a>'; };
     var row = function (m) { var d = document.createElement("div"); d.innerHTML = li(m); var a = d.firstChild; $("b", a).textContent = m.ju; $("small", a).textContent = (m.t || "") + (m.mk ? " · " + m.mk : "") + " · Diperbarui " + new Date(m.at).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }); return a; };
     var drawMat = function () {
       var list = $("#ktList"), rows = mat.filter(function (m) { return m.j === cur && (!tahap || m.t === tahap) && (!q || (m.ju + " " + m.mk).toLowerCase().indexOf(q) >= 0); });
