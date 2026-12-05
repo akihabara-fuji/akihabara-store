@@ -19,6 +19,7 @@
 .kt-grid{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}.kt-grid>*{flex:1 1 320px;min-width:0}
 .yt{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;aspect-ratio:16/9;width:100%;border:0;border-radius:14px;background:linear-gradient(135deg,#241c5c,#4a2fd6);color:#fff;padding:18px;text-align:center;font:inherit;cursor:pointer;overflow:hidden}
 .yt-ph{cursor:default;background:linear-gradient(135deg,#2c2a44,#4b4770)}
+.yt-ph.yt-cv{background-size:cover;background-position:center}.yt-ph.yt-cv::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,8,30,.78) 0%,rgba(10,8,30,.3) 55%,rgba(10,8,30,.1) 100%)}.yt-ph.yt-cv>*{position:relative;z-index:1}
 .yt-p{width:56px;height:56px;border-radius:50%;background:#fff;color:#4a2fd6;display:flex;align-items:center;justify-content:center;transition:transform .2s}.yt:not(.yt-ph):hover .yt-p{transform:scale(1.1)}
 .yt-t{font-weight:700;font-size:15px}.yt-s{font-size:13px;color:#d9d2ff}
 .yt iframe,iframe.yt{width:100%;aspect-ratio:16/9;border:0;border-radius:14px;background:#000}

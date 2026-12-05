@@ -12,9 +12,9 @@ const jsonIn = o => JSON.stringify(o).replace(/</g, "\\u003c");
 
 module.exports = function build(app) {
   const K = () => app.locals.konten;
-  const ytBox = (id, label) => id
+  const ytBox = (id, label, cover) => id
     ? `<button type="button" class="yt" data-id="${id}" aria-label="Putar video: ${K().E(label)}"><span class="yt-p"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="yt-t">${K().E(label)}</span><span class="yt-s">Klik untuk memuat video dari YouTube</span></button>`
-    : `<div class="yt yt-ph" role="img" aria-label="Video belum tersedia"><span class="yt-p"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="yt-t">${K().E(label)}</span><span class="yt-s">Video segera hadir</span></div>`;
+    : `<div class="yt yt-ph${cover ? " yt-cv" : ""}" role="img" aria-label="Video belum tersedia"${cover ? ` style="background-image:url('${cover}')"` : ""}><span class="yt-p"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="yt-t">${K().E(label)}</span><span class="yt-s">Video segera hadir</span></div>`;
 
   function testimoni(dasar) {
     const E = K().E; let items = []; try { items = typeof app.locals.ulasanPublic === "function" ? app.locals.ulasanPublic().filter(x => x.teks && x.tgl).slice(0, 3) : []; } catch { items = []; }
@@ -45,7 +45,7 @@ module.exports = function build(app) {
       const steps = j.steps.map((s, i) => `<li><span class="n">${i + 1}</span><span><b>${E(s.t)}</b>${s.d ? `<small>${E(s.d)}</small>` : ""}${s.video ? `<button type="button" class="yt-mini" data-id="${s.video}">▶ Tonton video langkah ${i + 1}</button>` : ""}</span></li>`).join("");
       return `<section class="kt-panel card ${id === cur ? "on" : ""}" id="p-${id}" data-j="${id}" role="tabpanel" aria-label="${E(j.label)}">
 <div class="kt-ph">${tjCover(id) ? `<img class="kt-cv" src="${tjCover(id)}" alt="" width="960" height="540" loading="${id === cur ? "eager" : "lazy"}">` : ""}<div class="kt-ph-t"><h2>${E(j.title)}</h2><p>${E(j.desc)}</p></div></div>
-<div class="kt-grid">${ytBox(j.video, "Video: alur " + j.label.toLowerCase())}<ol class="kt-steps">${steps}</ol></div>
+<div class="kt-grid">${ytBox(j.video, "Video: alur " + j.label.toLowerCase(), tjCover(id))}<ol class="kt-steps">${steps}</ol></div>
 <div class="kt-act"><a class="kt-b" href="${E(j.panduan || "#materi")}" data-materi="${id}">Buka panduan lengkap →</a><button type="button" class="kt-b2" data-prompt="${id}" aria-expanded="false">Template prompt Gemini</button></div>
 <div class="kt-prompt" id="pr-${id}" hidden><div class="kt-pt">Template prompt: uji kerangka</div><pre>${E(j.prompt)}</pre><button type="button" class="kt-copy" data-copy="pr-${id}">Salin prompt</button><p class="muted">AI membantumu memahami dan menguji ide. Isi jawaban, pengecekan sumber, dan kalimat akhir tetap di tanganmu. Ketentuan UT dan tutor selalu jadi acuan.</p></div>
 <details class="kt-more"><summary>Checklist sebelum kirim dan lanjut belajar</summary><div class="kt-two"><div><h3>Checklist sebelum kirim</h3><ul class="kt-ck">${j.check.map(c => `<li><label><input type="checkbox"> ${E(c)}</label></li>`).join("")}</ul></div><div><h3>Lanjut belajar</h3><ul class="kt-ln">${j.links.map(l => `<li><a href="${E(l.u)}"><span>${E(l.t)}</span><small>${E(l.k || "")}</small></a></li>`).join("")}</ul></div></div></details>
@@ -74,7 +74,7 @@ ${testimoni()}
     const v = k.matView(m), j = k.D.J[v.jenis];
     const body = `<main class="wrap kt"><nav class="kt-bc" aria-label="Breadcrumb"><a href="/ruangakademikut/tutorial-online?j=${v.jenis}">Kelas Tuton</a> › <a href="/ruangakademikut/tutorial-online?j=${v.jenis}">${E(j.label)}</a></nav>
 <section class="kt-hd kt-hd-m">${tjCover(v.jenis) ? `<img class="kt-cv" src="${tjCover(v.jenis)}" alt="" width="960" height="540" loading="eager">` : ""}<div class="kt-ph-t"><h1>${E(v.judul)}</h1><p>${E(v.ringkas)}</p><div class="kt-badges"><span>${E(j.label)}</span><span>${E(v.tahap)}</span>${v.mk ? `<span>${E(v.mk)}</span>` : ""}</div></div></section>
-<section class="kt-panel card on">${ytBox(v.video, "Video: " + v.judul)}
+<section class="kt-panel card on">${ytBox(v.video, "Video: " + v.judul, tjCover(v.jenis))}
 ${v.langkah.length ? `<ol class="kt-steps" style="margin-top:20px">${v.langkah.map((s, i) => `<li><span class="n">${i + 1}</span><span><b>${E(s)}</b></span></li>`).join("")}</ol>` : ""}
 ${v.prompt ? `<div class="kt-prompt" id="pr-m"><div class="kt-pt">Template prompt Gemini</div><pre>${E(v.prompt)}</pre><button type="button" class="kt-copy" data-copy="pr-m">Salin prompt</button></div>` : ""}
 ${v.check.length ? `<h3>Checklist sebelum kirim</h3><ul class="kt-ck">${v.check.map(c => `<li><label><input type="checkbox"> ${E(c)}</label></li>`).join("")}</ul>` : ""}
