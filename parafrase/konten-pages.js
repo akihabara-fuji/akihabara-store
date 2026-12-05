@@ -79,6 +79,7 @@ ${v.langkah.length ? `<ol class="kt-steps" style="margin-top:20px">${v.langkah.m
 ${v.prompt ? `<div class="kt-prompt" id="pr-m"><div class="kt-pt">Template prompt Gemini</div><pre>${E(v.prompt)}</pre><button type="button" class="kt-copy" data-copy="pr-m">Salin prompt</button></div>` : ""}
 ${v.check.length ? `<h3>Checklist sebelum kirim</h3><ul class="kt-ck">${v.check.map(c => `<li><label><input type="checkbox"> ${E(c)}</label></li>`).join("")}</ul>` : ""}
 <p class="muted"><b>Sumber:</b> ${E(v.sumber)}</p></section>
+<section class="kt-cta"><p>Masih bingung soal <b>${E(v.judul)}</b>? Admin bisa dampingi dan arahkan kamu langsung via Zoom sampai paham.</p><a class="kt-b" href="https://wa.me/6285722227544?text=${encodeURIComponent("Halo admin, saya mau minta pengarahan untuk " + v.judul + " (" + j.label + ").")}" target="_blank" rel="noopener">Chat admin, minta pengarahan →</a></section>
 <p class="kt-dis">${E(DISC)}</p></main><script src="/ruangakademikut/assets/konten.js?v=3" defer></script>`;
     return { title: v.judul + " | Kelas Tuton", desc: v.ringkas || (v.judul + ": panduan Kelas Tuton."), canon: "/ruangakademikut/tutorial-online/materi/" + v.id, body };
   }
