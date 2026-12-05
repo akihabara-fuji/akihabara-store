@@ -13,7 +13,7 @@ const jsonIn = o => JSON.stringify(o).replace(/</g, "\\u003c");
 module.exports = function build(app) {
   const K = () => app.locals.konten;
   const ytBox = (id, label, cover) => id
-    ? `<button type="button" class="yt" data-id="${id}" aria-label="Putar video: ${K().E(label)}"><span class="yt-p"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="yt-t">${K().E(label)}</span><span class="yt-s">Klik untuk memuat video dari YouTube</span></button>`
+    ? `<button type="button" class="yt${cover ? " yt-cv" : ""}" data-id="${id}" aria-label="Putar video: ${K().E(label)}"${cover ? ` style="background-image:url('${cover}')"` : ""}><span class="yt-p"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="yt-t">${K().E(label)}</span><span class="yt-s">Klik untuk memuat video dari YouTube</span></button>`
     : `<div class="yt yt-ph${cover ? " yt-cv" : ""}" role="img" aria-label="Video belum tersedia"${cover ? ` style="background-image:url('${cover}')"` : ""}><span class="yt-p"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="yt-t">${K().E(label)}</span><span class="yt-s">Video segera hadir</span></div>`;
 
   function testimoni(dasar) {
