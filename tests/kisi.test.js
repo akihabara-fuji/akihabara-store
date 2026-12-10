@@ -34,9 +34,11 @@ test("halaman MK tanpa soal tidak menampilkan form soal, dan katalog hanya meren
   assert.ok(tanpa && !/id="ksform"|id="kscek"|5 soalnya/.test(tanpa.body));
   assert.match(tanpa.body, /id="kspay"/);
   assert.doesNotMatch(tanpa.body, /<span>Objektif<\/span>|<span><\/span>/);
+  assert.equal(tanpa.robots, "noindex,follow", "halaman MK tanpa soal (konten tipis) wajib noindex");
   const dengan = KS.mk("spin4401-filologi");
   assert.match(dengan.body, /id="ksform"/);
   assert.match(dengan.body, /Tes 5 soalnya dulu/);
+  assert.equal(dengan.robots, "noindex,follow", "halaman MK tetap noindex walau sudah ada soal (template sama, biar aman dari AdSense)");
 });
 
 test("slug dari kode dan nama", () => {

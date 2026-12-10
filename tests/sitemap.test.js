@@ -20,28 +20,31 @@ test("xmlEscape dan day", () => {
   assert.equal(day(""), "");
 });
 
-test("sitemap memuat semua jenis URL dengan lastmod nyata dan XML valid", () => {
+test("sitemap memuat semua jenis URL dengan lastmod nyata dan XML valid; halaman per-MK (noindex) tidak masuk sitemap", () => {
   const pub = fs.mkdtempSync(path.join(os.tmpdir(), "sm-"));
   const s = mkMap(pub);
-  assert.equal(s.generateSitemap(), 8);
+  assert.equal(s.generateSitemap(), 6);
   const xml = fs.readFileSync(path.join(pub, "sitemap.xml"), "utf8");
   assert.match(xml, /<loc>https:\/\/x\.com\/<\/loc><lastmod>2026-11-10<\/lastmod><changefreq>daily<\/changefreq><priority>1\.0<\/priority>/);
   assert.match(xml, /<loc>https:\/\/x\.com\/kisi-kisi<\/loc><lastmod>2026-11-20<\/lastmod><changefreq>daily<\/changefreq><priority>0\.9<\/priority>/);
   assert.match(xml, /kalkulator-nilai-ut<\/loc><lastmod>2026-11-05<\/lastmod><changefreq>weekly<\/changefreq><priority>0\.8/);
   assert.match(xml, /kisi-kisi\/indeks\/p<\/loc><lastmod>2026-11-20<\/lastmod><changefreq>weekly<\/changefreq><priority>0\.8/);
-  assert.match(xml, /kisi-kisi\/adbi4130-pengantar<\/loc><lastmod>2026-11-03<\/lastmod><changefreq>monthly<\/changefreq><priority>0\.7/);
+  assert.ok(!xml.includes("kisi-kisi/adbi4130-pengantar"), "halaman per-MK noindex tidak boleh di sitemap");
+  assert.ok(!xml.includes("kisi-kisi/embs4429-pemasaran-jasa"), "halaman per-MK noindex tidak boleh di sitemap");
   assert.match(xml, /blog\/a&amp;b<\/loc><lastmod>2026-11-12/);
   assert.equal((xml.match(/<loc>/g) || []).length, (xml.match(/<\/loc>/g) || []).length);
-  assert.equal((xml.match(/<url>/g) || []).length, 8);
+  assert.equal((xml.match(/<url>/g) || []).length, 6);
   assert.equal(xml.match(/kisi-kisi<\/loc>/g).length, 1, "kisi-kisi tidak dobel");
   assert.ok(!/<lastmod><\/lastmod>/.test(xml));
 });
 
-test("MK tanpa tanggal memakai fallback tetap, kisi gagal tidak merusak sitemap", () => {
+test("MK tanpa tanggal tetap tidak masuk sitemap (noindex); indeks huruf tetap dibentuk dari data MK; kisi gagal tidak merusak sitemap", () => {
   const pub = fs.mkdtempSync(path.join(os.tmpdir(), "sm-"));
   const s = mkMap(pub, () => [{ slug: "x1", nama: "Xyz" }]);
   s.generateSitemap();
-  assert.match(fs.readFileSync(path.join(pub, "sitemap.xml"), "utf8"), /kisi-kisi\/x1<\/loc><lastmod>2026-11-01<\/lastmod>/);
+  const xml = fs.readFileSync(path.join(pub, "sitemap.xml"), "utf8");
+  assert.ok(!xml.includes("kisi-kisi/x1"), "halaman per-MK noindex tidak boleh di sitemap");
+  assert.match(xml, /kisi-kisi\/indeks\/x<\/loc>/);
   const bad = mkMap(pub, () => { throw new Error("db mati"); });
   assert.ok(bad.generateSitemap() >= 2);
 });
