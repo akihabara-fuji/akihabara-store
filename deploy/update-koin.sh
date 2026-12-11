@@ -13,7 +13,7 @@
 set -euo pipefail
 REF="${1:?pakai: update-koin.sh <commit>}"
 APP="${APP:-/var/www/mahyra-serv}"
-KNOWN=(e92d00f b89b9d4 d3321cb ea4b557 4a8953e 3f29ccc e31a933 08cf5f2 12cfe4a dc31d36 c7f60c8 1b5c15a ec8523c 091972e 54d72bc 1574580 b623210 b3ad6ff 40d7848 bc2a821 256add9 1c861f1 8aaef92 4adfff0 ac04263 fbd0646 c5aed04 1366e15 3520907 beee9ca 30de5e8 8430614 e9dc347 24d1beb c8ef2a9 6c293b0 1dd323d 394b043 453b928 07d62b2 25df56b feabda8 cc24c43 728e5dd a5060eb bef8f54 c2a6ac3 4e42d58 825ff86 2857817 8b3ca4a 2857817 697e6cf 0253bf6)
+KNOWN=(c36b8d7 cb1219b f1488f3 9058f62 5d485f9 6b3235e 584f923 7f9b3c0 15ae031 9f8394f f615645 64745cd b9539c7 e240e11 1934b48 af30edc dc7920b 1100bee 8152b86 3f22729 3b4a4ad 4a8173f 5e916ef a9a3d0e 6b8eb1a cb563df 45986a1 4dbb308 febcad2 acc76f4 e92d00f b89b9d4 d3321cb ea4b557 4a8953e 3f29ccc e31a933 08cf5f2 12cfe4a dc31d36 c7f60c8 1b5c15a ec8523c 091972e 54d72bc 1574580 b623210 b3ad6ff 40d7848 bc2a821 256add9 1c861f1 8aaef92 4adfff0 ac04263 fbd0646 c5aed04 1366e15 3520907 beee9ca 30de5e8 8430614 e9dc347 24d1beb c8ef2a9 6c293b0 1dd323d 394b043 453b928 07d62b2 25df56b feabda8 cc24c43 728e5dd a5060eb bef8f54 c2a6ac3 4e42d58 825ff86 2857817 8b3ca4a 2857817 697e6cf 0253bf6)
 # Versi yang pernah sukses dirilis oleh skrip ini dicatat otomatis di VPS dan ikut dianggap dikenal: tidak perlu menambah daftar KNOWN lagi.
 REL=/root/.koin-released; [ -f "$REL" ] && while read -r k; do [ -n "$k" ] && KNOWN+=("$k"); done < "$REL"
 GH="${GH:-https://codeload.github.com/akihabara-fuji/akihabara-store/tar.gz}"
@@ -26,6 +26,18 @@ CACHE=/var/cache/update-koin; mkdir -p "$CACHE"
 dl(){ local f="$CACHE/$1.tar.gz"; if [ ! -s "$f" ]; then curl -fsSL --retry 8 --retry-delay 4 --retry-all-errors --connect-timeout 25 -o "$f.part" "$GH/$1" || { rm -f "$f.part"; echo "BERHENTI: gagal mengunduh $1 dari GitHub. Tidak ada yang diubah. Jalankan lagi sebentar lagi."; exit 1; }; mv "$f.part" "$f"; fi; mkdir -p "$2"; tar xzf "$f" -C "$2" --strip-components=1; }
 dl "$REF" "$T/new"
 for k in "${KNOWN[@]}"; do dl "$k" "$T/$k"; done
+
+# nama proses PM2: boleh diisi PM_NAME, kalau kosong dicari sendiri (catatanakademik di VPS Contabo)
+PM_NAME="${PM_NAME:-}"
+if [ -z "$PM_NAME" ]; then for n in catatanakademik nextaja; do pm2 describe "$n" >/dev/null 2>&1 && { PM_NAME="$n"; break; }; done; fi
+[ -n "$PM_NAME" ] && pm2 describe "$PM_NAME" >/dev/null 2>&1 || { echo "BERHENTI: proses PM2 tidak ditemukan. Tidak ada yang diubah."; exit 1; }
+CWD=$(pm2 jlist | PM_NAME="$PM_NAME" node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const p=JSON.parse(s.slice(s.indexOf('[{'))).find(x=>x.name===process.env.PM_NAME);console.log(p?p.pm2_env.pm_cwd:'')})")
+[ "$(readlink -f "$CWD")" = "$(readlink -f "$APP")" ] || { echo "BERHENTI: PM2 $PM_NAME berjalan di $CWD, bukan $APP. Tidak ada yang diubah."; exit 1; }
+# situs harus sudah terjangkau lewat nginx server ini dan berjalan sebagai domain akademik, SEBELUM apa pun diubah
+CA="${CA_HOST:-catatanakademik.com}"
+x=$(curl -s -o /dev/null -w '%{http_code}' --resolve "$CA:443:127.0.0.1" "https://$CA/ads.txt" || true)
+[ "$x" = 200 ] || { echo "BERHENTI: https://$CA/ads.txt lewat nginx lokal = $x (harus 200). Cek nginx, sertifikat, atau ACAD_URL. Tidak ada yang diubah."; exit 1; }
+echo "PM2: $PM_NAME di $APP"
 
 # dependensi harus sama (rilis ini tidak menambah paket)
 dep(){ node -e "const p=require('$1');console.log(JSON.stringify([p.dependencies,p.optionalDependencies]))"; }
@@ -61,7 +73,7 @@ rollback(){
   echo "GAGAL -> rollback dari $BK"
   for f in "${FILES[@]}"; do case " ${EXIST[*]} " in *" $f "*) ;; *) rm -f "$APP/$f";; esac; done
   tar xzf "$BK" -C "$APP"
-  pm2 restart nextaja --update-env >/dev/null || true
+  pm2 restart "$PM_NAME" --update-env >/dev/null || true
   relock
   echo "Berkas dikembalikan. Database: server baru menambah tabel/kolom saja; bila perlu pulihkan dari $BKDB (hentikan app dulu)."
 }
@@ -74,7 +86,7 @@ for f in "${GONE[@]}"; do rm -f "$APP/$f"; done
 # nama lama di teks yang tampil (landing dan tab admin) diganti; alamat/href tidak disentuh
 for f in public/index.html admin/index.html; do [ -f "$APP/$f" ] && sed -i "s/Ruang Akademik UT/Catatan Akademik/g; s/Ruang Akademik/Catatan Akademik/g" "$APP/$f"; done
 
-pm2 restart nextaja --update-env >/dev/null
+pm2 restart "$PM_NAME" --update-env >/dev/null
 sleep 5
 # cek lewat nginx di server ini (HTTPS, seperti pengunjung)
 c(){ curl -s -o /dev/null -w '%{http_code}' --resolve "$1:443:127.0.0.1" "https://$1$2"; }
