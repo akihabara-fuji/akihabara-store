@@ -400,17 +400,15 @@ module.exports = function mount(ctx) {
   const STATUSES_POST = ["draft", "review", "scheduled", "published"];
   /* Hook layanan di artikel: ajakan ke satu layanan yang paling nyambung. Otomatis dari isi artikel; admin bisa pilih layanan lain, ubah kalimat, atau matikan per artikel. */
   const HOOKS = {
-    audit: { name: "Cek & Parafrase Mandiri", top: "Takut tugasmu kena similarity tinggi?", sub: "Unggah dokumenmu, lihat bagian yang perlu diperbaiki, lalu admin yang memparafrase.", btn: "Cek dokumen", href: "/ruangakademikut/cek-parafrase-mandiri", side: "Periksa kalimat bermasalah sebelum dikumpulkan.", re: /plagiar|plagiat|similarity|parafrase|sitasi|kutipan|referensi|daftar pustaka|turnitin|orisinal/i },
-    metopen: { name: "Metopen UT", top: "Bingung menyusun tugas metopen?", sub: "Pendampingan Tugas 1 sampai 3, per tahap atau paket.", btn: "Lihat metopen", href: "/ruangakademikut/layanan?s=metopen_paket", side: "Pendampingan Tugas 1 sampai 3, per tahap atau paket komplit.", re: /metopen|metodologi penelitian|proposal|rumusan masalah|kerangka teori|skripsi/i },
-    kisi: { name: "Kisi-kisi UAS", top: "Mau tahu materi yang paling sering keluar di ujian?", sub: "Kisi-kisi per mata kuliah, tinggal pilih mata kuliahmu dan baca ringkasannya.", btn: "Lihat Kisi-kisi", href: "/kisi-kisi", side: "Kisi-kisi per mata kuliah supaya belajar sebelum ujian lebih terarah.", re: /ujian|uas|uts|uaop|uolp|proctoring|kisi|soal|buka buku|jadwal ujian/i },
-    diskusi: { name: "Diskusi", top: "Diskusi tuton belum terjawab?", sub: "Jawaban siap tempel dengan poin utama dan referensi yang bisa dicek.", btn: "Pesan diskusi", href: "/ruangakademikut/layanan?s=diskusi", side: "Jawaban diskusi siap tempel, dengan referensi yang bisa dicek.", re: /diskusi|tuton|tutorial online|forum/i },
-    tugas: { name: "Tugas tutorial", top: "Tugas tutorial mepet deadline?", sub: "Dikerjakan sesuai soal dan format, kamu periksa dulu sebelum dikirim.", btn: "Pesan tugas", href: "/ruangakademikut/layanan?s=tugas", side: "Dikerjakan sesuai soal dan ketentuan format.", re: /tugas|deadline|nilai|ujian|uas|uts|jawaban/i },
+    sitasi: { name: "Generator Sitasi APA", top: "Perlu menulis daftar pustaka?", sub: "Susun sitasi APA sendiri, gratis.", btn: "Buka alat", href: "/ruangakademikut/sitasi-apa", side: "Susun sitasi dan daftar pustaka APA sendiri.", re: /plagiar|plagiat|similarity|parafrase|sitasi|kutipan|referensi|daftar pustaka|turnitin|orisinal|makalah|proposal|metopen/i },
+    kisi: { name: "Kisi-kisi UAS", top: "Belajar sebelum ujian", sub: "Ringkasan materi per mata kuliah.", btn: "Lihat Kisi-kisi", href: "/kisi-kisi", side: "Ringkasan materi per mata kuliah supaya belajar lebih terarah.", re: /ujian|uas|uts|uaop|uolp|proctoring|kisi|soal|buka buku|jadwal ujian/i },
+    nilai: { name: "Kalkulator Nilai UT", top: "Hitung perkiraan nilaimu", sub: "Gratis, tanpa daftar.", btn: "Hitung nilai", href: "/ruangakademikut/kalkulator-nilai-ut", side: "Perkirakan nilai akhir dan target IPK.", re: /tugas|nilai|ipk|tuton|diskusi/i },
   };
   const HOOK_KEYS = Object.keys(HOOKS);
   function hookFor(p) {
     if (p.hookService === "off") return null;
     const text = [p.title, (p.tags || []).join(" "), p.excerpt || ""].join(" ");
-    const key = HOOKS[p.hookService] ? p.hookService : (HOOK_KEYS.find(k => HOOKS[k].re.test(text)) || "audit");
+    const key = HOOKS[p.hookService] ? p.hookService : (HOOK_KEYS.find(k => HOOKS[k].re.test(text)) || "nilai");
     const h = HOOKS[key];
     return { ...h, key, top: p.hookText || h.top };
   }
@@ -699,7 +697,7 @@ ${extra}
 <header class="nav"><div class="wrap">
   <a href="/" class="logo" aria-label="${brand}, beranda"><b>${brand.charAt(0)}</b><span>${brand}</span></a>
   <nav class="links" id="links" aria-label="Menu utama">
-    <a href="/ruangakademikut">${t("Layanan UT")}</a><a href="/blog" class="on">${t("Blog")}</a>
+    <a href="/tugas-ut">${t("Panduan UT")}</a><a href="/blog" class="on">${t("Blog")}</a>
   </nav>
   <div class="nav-r">
     <div class="mode" role="group" aria-label="Mode tampilan"><button type="button" data-m="dark">${t("Gelap")}</button><button type="button" data-m="light">${t("Terang")}</button></div>
@@ -708,7 +706,7 @@ ${extra}
   </div>
 </div></header>
 <main>${body}</main>
-<footer class="ft"><div class="wrap ft-in"><div class="ft-b"><b>${brand}</b><span>${t("Jakarta Barat. Layanan UT dan Blog.")}</span><small>© ${new Date().getFullYear()} Semua hak dilindungi.</small></div><nav class="ft-n" aria-label="Footer"><a href="/ruangakademikut">${t("Layanan UT")}</a><a href="/blog">${t("Blog")}</a><a href="/ms/masuk">${t("Masuk")}</a><a href="/ms/privasi">${t("Privasi")}</a><a href="/ms/ketentuan">${t("Ketentuan")}</a></nav></div></footer>
+<footer class="ft"><div class="wrap ft-in"><div class="ft-b"><b>${brand}</b><span>${t("Jakarta Barat. Panduan UT dan Blog.")}</span><small>© ${new Date().getFullYear()} Semua hak dilindungi.</small></div><nav class="ft-n" aria-label="Footer"><a href="/ruangakademikut">${t("Layanan UT")}</a><a href="/blog">${t("Blog")}</a><a href="/ms/masuk">${t("Masuk")}</a><a href="/ms/privasi">${t("Privasi")}</a><a href="/ms/ketentuan">${t("Ketentuan")}</a></nav></div></footer>
 <script>
 (function(){
 function setMode(m){document.documentElement.dataset.theme=m;try{localStorage.setItem("nx-theme",m)}catch(e){}var tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=m==="light"?${JSON.stringify(ACAD_ONLY ? "#f5f7fa" : "#f6f3ff")}:${JSON.stringify(ACAD_ONLY ? "#0b1326" : "#0a0a1c")};}
@@ -833,7 +831,7 @@ fetch("/ms/auth/me",{cache:"no-store"}).then(function(r){return r.json()}).then(
     const url = `${SITE}/blog/${p.slug}`;
     const author = ACAD_ONLY && (!p.author || p.author === "dk") ? "Tim Catatan Akademik" : (p.author || DEFAULT_AUTHOR);
     const pub = p.publishedAt || p.publishAt || new Date().toISOString();
-    const mod = modifiedAt(p) || pub;
+    const mod0 = modifiedAt(p) || pub, mod = Date.parse(mod0) < Date.parse(pub) ? pub : mod0; // tanggal ubah tidak boleh sebelum terbit
     const showUpd = Date.parse(mod) - Date.parse(pub) > 864e5; // "Diperbarui" hanya bila isi berubah lebih dari sehari setelah terbit
     const bodyHtml = renderBody(cleanBody(p.body));
     const toc = [...bodyHtml.matchAll(/<h([23]) id="([^"]+)">([\s\S]*?)<\/h\1>/g)].map(m => ({ lv: m[1], id: m[2], t: m[3].replace(/<[^>]+>/g, "") }));
@@ -858,7 +856,7 @@ fetch("/ms/auth/me",{cache:"no-store"}).then(function(r){return r.json()}).then(
     const mabaBox = isMaba ? `<aside class="ax-maba" aria-labelledby="axMabaH"><b id="axMabaH">Baru di UT? Baca panduannya dulu.</b><p>Ada checklist setelah registrasi, cara pakai MyUT, dan kalkulator nilai. Kalau masih bingung, tanya mahasiswa lain di grup.</p><div class="ax-maba-b"><a class="ax-hook-b" href="/ruangakademikut/panduan-maba">Buka Panduan Mahasiswa Baru</a><a class="ax-maba-g" href="/grup?dari=artikel">Gabung Komunitas Mahasiswa UT</a></div></aside>` : "";
     const hk = ACAD_ONLY && !isMaba ? hookFor(p) : null;
     const hookTop = hk ? `<div class="ax-hook" role="note"><div><b>${esc(hk.top)}</b><span>${esc(hk.sub)}</span></div><a class="ax-hook-b" href="${esc(hk.href)}">${esc(hk.btn)}</a></div>` : "";
-    const hookSide = hk ? `<section class="ax-box ax-hook-side" aria-label="Rekomendasi layanan"><small>Rekomendasi untuk artikel ini</small><h2>${esc(hk.name)}</h2><p>${esc(hk.side)}</p><a class="ax-hook-b" href="${esc(hk.href)}">${esc(hk.btn)}</a></section>` : "";
+    const hookSide = hk ? `<section class="ax-box ax-hook-side" aria-label="Rekomendasi alat"><small>Rekomendasi untuk artikel ini</small><h2>${esc(hk.name)}</h2><p>${esc(hk.side)}</p><a class="ax-hook-b" href="${esc(hk.href)}">${esc(hk.btn)}</a></section>` : "";
     /* CTA Kisi-kisi untuk artikel seputar ujian: tampil di semua host (tidak bergantung ACAD_ONLY), dan artikel teratas di Search Console selalu dapat (hookService "off" hanya mematikan ajakan layanan lain). */
     const KISI_TOP = ["cara-cek-ujian-ut-boleh-buka-buku-2", "metopen-ut-tugas-bobot-syarat-taps", "panduan-uaop-ut-hari-ujian-login-kamera-kedua", "tutorial-uaop-ujian-online-ut", "cara-pindah-jadwal-lokasi-uas-ut", "tuton-ut-terlambat-belum-terkirim", "rpl-ut-alih-kredit-syarat-biaya", "ujian-online-live-proctoring-uolp-ut", "syarat-kelulusan-ut-ipk-taps-predikat"];
     const kHook = !hk && (KISI_TOP.includes(p.slug) || /ujian|uas|uts|uaop|uolp|proctoring|kisi|soal|buka buku|jadwal/i.test([p.title, (p.tags || []).join(" "), p.excerpt || ""].join(" "))) ? HOOKS.kisi : null;
@@ -869,13 +867,12 @@ fetch("/ms/auth/me",{cache:"no-store"}).then(function(r){return r.json()}).then(
     const moreBox = moreList.length ? `<section class="ax-box" aria-labelledby="axMoreH"><h2 id="axMoreH">Panduan UT lain yang sering ditanyakan</h2><ul>${moreList.map(x => `<li><a href="/blog/${esc(x.slug)}">${esc(x.title)}</a></li>`).join("")}</ul></section>` : "";
     const relatedHtml = related.length ? `<section class="ax-box" aria-labelledby="axRelH"><h2 id="axRelH">Artikel Terkait</h2><div class="ax-rels">${related.map(x => `<a class="ax-rel" href="/blog/${esc(x.slug)}"><span class="ax-rel-cv">${cardCover(x)}</span><span><b>${esc(x.title)}</b><small>${esc(tl(x.topic))} · ${esc(shortDate(x.publishedAt))}</small></span></a>`).join("")}</div></section>` : "";
     const readAlso = related.length ? `<section class="ax-also" aria-labelledby="axAlsoH"><h2 id="axAlsoH">Baca juga</h2><p class="ax-also-s">Dipilih otomatis dari tag dan kategori yang sama.</p><div class="ax-also-g">${related.slice(0, 3).map(x => `<a class="ax-also-c" href="/blog/${esc(x.slug)}"><span class="ax-also-cv">${cardCover(x)}</span><b>${esc(x.title)}</b></a>`).join("")}</div><a class="ax-also-all" href="/blog">Lihat semua artikel →</a></section>` : "";
-    const otherSvc = ACAD_ONLY ? `<section class="ax-box" aria-label="Layanan lain"><h2>Layanan lain</h2><div class="ax-svc"><a href="/cek-parafrase-mandiri">Cek &amp; Parafrase</a><a href="/tutorial-online">Tutorial Online</a><a href="/ruangakademikut/portal-ut">Portal &amp; Alat UT</a></div></section>` : "";
+    const otherSvc = ACAD_ONLY ? `<section class="ax-box" aria-label="Alat gratis"><h2>Alat gratis</h2><div class="ax-svc"><a href="/ruangakademikut/kalkulator-nilai-ut">Kalkulator Nilai</a><a href="/tutorial-online">Kelas Tuton</a><a href="/ruangakademikut/portal-ut">Portal &amp; Alat UT</a></div></section>` : "";
     /* Navigator situs di samping isi artikel: pohon menu di kanan, "Di artikel ini" di kiri. Di HP kanan jadi laci. */
     const NAVT = [["Blog", [["Semua artikel", "/blog"], ...topicsShown().map(k => [TOPICS[k].label, "/blog?f=" + k])]]];
     if (ACAD_ONLY) NAVT.push(
-      ["Tutorial Online", [["Semua Tutorial Online", "/ruangakademikut/tutorial-online"], ["Diskusi", "/ruangakademikut/tutorial-online?tab=harga&s=diskusi"], ["Tugas", "/ruangakademikut/tutorial-online?tab=harga&s=tugas"], ["Makalah", "/ruangakademikut/tutorial-online?tab=harga&s=makalah"], ["Jurnal", "/ruangakademikut/tutorial-online?tab=harga&s=jurnal"], ["Metodologi Penelitian", "/ruangakademikut/tutorial-online?tab=harga&s=metopen"]]],
-      ["Layanan", [["Simulasi Presentasi", "/ruangakademikut/layanan?s=simulasi"]]],
-      ["Parafrase File dan Bedah Penelitian", [["Cek & Parafrase", "/ruangakademikut/cek-parafrase-mandiri"], ["Bedah Laporan Penelitian UT", "/ruangakademikut/bedah-laporan"]]],
+      ["Kelas Tuton", [["Semua materi", "/ruangakademikut/tutorial-online"]]],
+      ["Bedah Penelitian", [["Bedah Laporan Penelitian UT", "/ruangakademikut/bedah-laporan"]]],
       ["Alat Gratis", [["Kalkulator Nilai & IPK", "/ruangakademikut/kalkulator-nilai-ut"], ["Generator Sitasi APA", "/ruangakademikut/sitasi-apa"], ["Tracker Kelulusan & IPK", "/ruangakademikut/tracker-kelulusan"], ["Kalender Akademik", "/ruangakademikut/kalender-akademik"], ["Sampul & Template Tugas", "/ruangakademikut/sampul-tugas"], ["Panduan Maba", "/ruangakademikut/panduan-maba"]]],
       ["Tautan Resmi UT", [["Tautan Resmi UT", "/ruangakademikut/portal-ut"]]]);
     const navTree = NAVT.map(([g, ls], i) => `<details${i === 0 ? " open" : ""}><summary>${esc(g)}</summary><ul>${ls.map(([n, h]) => `<li><a href="${esc(h)}"${h === "/blog?f=" + p.topic ? ' aria-current="page" class="on"' : ""}>${esc(n)}</a></li>`).join("")}</ul></details>`).join("");
@@ -883,7 +880,7 @@ fetch("/ms/auth/me",{cache:"no-store"}).then(function(r){return r.json()}).then(
     const body = `${preview ? `<div class="ax-prev" role="status">Pratinjau admin · status: <b>${esc(statusLabel)}</b>. Halaman ini tidak terlihat publik dan tidak diindeks.</div>` : ""}<div class="wrap ax${toc.length >= 3 ? "" : " ax-notoc"}">${toc.length >= 3 ? `<aside class="ax-left"><nav class="ax-toc ax-toc-side" aria-labelledby="axTocH"><h2 id="axTocH">Di artikel ini</h2>${tocSide}</nav></aside>` : ""}<article class="ax-main">
       <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span aria-hidden="true">/</span><a href="/blog">Blog</a><span aria-hidden="true">/</span><a href="${topicLink}">${esc(tl(p.topic))}</a><span aria-hidden="true">/</span><span aria-current="page">${esc(p.title)}</span></nav>
       <div class="ax-meta"><a class="bx-tag" href="${topicLink}">${esc(tl(p.topic))}</a><time datetime="${esc(pub)}">${esc(shortDate(pub))}</time>${showUpd ? `<span>Diperbarui <time datetime="${esc(mod)}">${esc(shortDate(mod))}</time></span>` : ""}<span>${readMin(p)} menit baca</span><span class="ax-views" title="Jumlah pembaca artikel ini"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>${nf(viewsOf(p.slug).total)} dilihat</span></div>
-      ${hookTop || kTop}<h1>${esc(p.title)}</h1>
+      <h1>${esc(p.title)}</h1>
       ${p.excerpt ? `<p class="ax-lead">${esc(tidyLead(p.excerpt))}</p>` : ""}
       <div class="ax-by">Oleh <b>${ACAD_ONLY ? `<a href="/ruangakademikut/tentang" style="color:inherit">${esc(author)}</a>` : esc(author)}</b></div>
       ${coverFig}

@@ -12,6 +12,7 @@ const multer = require("multer");
 const { requirements, checkStage } = require("./metopen");
 const { checkFree } = require("./revisi");
 const simulasi = require("./simulasi");
+const jasa = require("./jasa");
 
 const SV = {
   tugas:          { label: "Tugas", price: 35000, kind: "tugas" },
@@ -81,6 +82,7 @@ module.exports = function mountLayanan({ app, express, db, settings, orders, not
           } else if (!files.length) throw bad(400, "Revisi dari luar perlu file lamanya. Unggah file yang mau direvisi.");
           if (!brief || brief.length < 5) throw bad(400, "Tempel masukan dari tutor di kotak kebutuhan.");
         }
+        if (!jasa.buka() && !free) throw bad(410, jasa.PESAN);
 
         /* Simulasi presentasi: wajib unggah file penelitian; gratis dipesan (harga 0), satu yang aktif per akun dan paling banyak 3 per hari agar tim tidak kebanjiran. */
         if (sv.kind === "simulasi") {

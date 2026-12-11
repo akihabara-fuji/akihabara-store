@@ -171,7 +171,7 @@
         if (!inl) md.appendChild(d);
       });
     }
-    $("ctaPar").style.display = "";
+    if ($("ctaPar")) $("ctaPar").style.display = "";
     var sc = $("simCard"); sc.style.display = j.sim ? "" : "none"; if (j.sim) simBody(j.sim, $("simBody"));
     $("fTitle").textContent = "Kalimat yang ditandai UT · " + j.open.length + " dari " + j.totalFindings + " terbuka (" + rp(j.quote.freeWords) + " kata pertama gratis)";
     protokolBox(j.protokol, $("pfLegend")); $("legend").textContent = "Setiap kalimat diberi diagnosis dari pola yang terbukti di data uji: apa yang diperbaiki, apa yang jangan dilakukan, dan buktinya.";

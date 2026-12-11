@@ -1,6 +1,7 @@
 /* Pesanan: buat pesanan (harga dihitung di server), QRIS manual, bukti bayar, verifikasi admin.
    Status: menunggu_bayar -> menunggu_verifikasi -> baru_dibayar (selanjutnya dikelola Tahap 6b/8). */
 "use strict";
+const jasa = require("./jasa");
 const { U } = require("./acadpaths");
 const fs = require("fs");
 const fsp = fs.promises;
@@ -184,6 +185,7 @@ module.exports = function mountOrders({ app, express, db, settings, root, sameOr
   }
 
   app.post("/ms/parafrase/order", J, async (req, res) => {
+    if (!jasa.buka()) return res.status(410).json({ error: jasa.PESAN });
     res.set("Cache-Control", "no-store");
     if (!sameOrigin(req)) return res.status(403).json({ error: "Permintaan ditolak." });
     const ipHash = hashIp(req.ip);

@@ -6,6 +6,7 @@ const fs = require("fs");
 const tema = require("./tema");
 const navfix = require("./navfix");
 const buildKonten = require("./konten-pages");
+const jasa = require("./jasa");
 
 module.exports = function mountPages({ app, express, texts = null, settings = null, kisi = null }) {
   const dir = path.join(__dirname, "pages");
@@ -68,6 +69,7 @@ module.exports = function mountPages({ app, express, texts = null, settings = nu
     if (texts) out = texts.apply(out, opts.over || null, { mark: opts.mark, edit: opts.edit });
     out = (TRACK.has(file) && !opts.preview ? out.replace("</head>", '<script async src="/t.js"></script></head>') : out).replaceAll("{{SITE}}", SITE);
     const on = k => !!(settings && settings.get(k));
+    out = jasa.bersihkan(out);
     out = navfix.fix(out, { file, active: opts.vars ? (opts.vars.active || "") : undefined, cek: on("tampil_cek_pesanan"), harga: on("tampil_harga_pesan") || file === "cek.html" });
     return navfix.speedHead(tema.inject(shorten(out), settings ? settings.get("ca_tema") : "", req ? req.hostname : undefined));
   }
@@ -75,9 +77,10 @@ module.exports = function mountPages({ app, express, texts = null, settings = nu
     let out; try { out = render(file, req); } catch { return res.status(500).type("text").send("Halaman tidak tersedia."); }
     res.set("Cache-Control", "no-cache").type("html").send(out);
   };
-  app.get(["/ruangakademikut", "/ruangakademikut/"], page("hub.html"));
+  const tutup = file => (req, res, next) => jasa.buka() ? page(file)(req, res, next) : res.redirect(301, jasa.KE);
+  app.get(["/ruangakademikut", "/ruangakademikut/"], tutup("hub.html"));
   app.get("/beranda", page("beranda.html")); // landing domain akademik (nginx: / -> /beranda)
-  app.get("/ruangakademikut/cek-parafrase-mandiri", page("cek.html"));
+  app.get("/ruangakademikut/cek-parafrase-mandiri", tutup("cek.html"));
   app.get(["/ruangakademikut/audit", "/audit", "/ruangakademikut/audit-parafrase", "/audit-parafrase", "/ruangakademikut/audit/hasil/:token"], (req, res) => res.redirect(301, SHORT ? "/cek-parafrase-mandiri" : "/ruangakademikut/cek-parafrase-mandiri"));
   app.get(SHORT ? ["/ruangakademikut/bedah-laporan", "/bedah-laporan"] : "/ruangakademikut/bedah-laporan", page("bedah.html"));
   /* Halaman berbasis data (Kelas Tuton, Komunitas, Portofolio, Bedah teks): isi dibangun di konten-pages.js, dibungkus shell.html */
@@ -108,7 +111,8 @@ module.exports = function mountPages({ app, express, texts = null, settings = nu
     app.get(kp("kisi-kisi/:slug"), kpage(req => KS.mk(String(req.params.slug)), "kisi"));
     app.get(["/admin/kisi", "/admin/kisi/"], (req, res) => fs.readFile(path.join(dir, "kisi-admin.html"), "utf8", (err, html) => err ? res.status(500).end() : res.set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }).type("html").send(html)));
   }
-  app.get("/ruangakademikut/layanan", page("layanan.html"));
+  /* hanya revisi gratis pesanan lama yang masih boleh membuka formulir */
+  app.get("/ruangakademikut/layanan", (req, res, next) => /^revisi_/.test(String(req.query.s || "")) ? (res.set("X-Robots-Tag", "noindex"), page("layanan.html")(req, res, next)) : tutup("layanan.html")(req, res, next));
   app.get(SHORT ? ["/ruangakademikut/tutorial-online", "/tutorial-online"] : "/ruangakademikut/tutorial-online", kpage(req => KP.tuton(req), "tuton"));
   app.get("/ruangakademikut/blog-ut", page("blog-ut.html"));
   /* Alat gratis: di domain akademik alamat resminya pendek (/kalkulator-nilai-ut); jalur lama /ruangakademikut/... dialihkan 301. */
