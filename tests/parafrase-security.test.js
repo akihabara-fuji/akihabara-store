@@ -33,17 +33,6 @@ test("rute publik tidak membocorkan jalur berkas, hash IP, atau isi dokumen", as
 });
 
 const W = "081211112222";
-test("pembatasan: maks 3 pesanan belum dibayar per nomor, maks 1 jalur cepat belum dibayar per nomor", async () => {
-  const t = await boot();
-  try {
-    assert.strictEqual((await t.order(await t.upload("a1"), { fast: true, wa: W })).status, 200);
-    assert.strictEqual((await t.order(await t.upload("a2"), { fast: true, wa: W })).status, 409);
-    assert.strictEqual((await t.order(await t.upload("a3"), { wa: W })).status, 200);
-    assert.strictEqual((await t.order(await t.upload("a4"), { wa: W })).status, 200);
-    assert.strictEqual((await t.order(await t.upload("a5"), { wa: W })).status, 429);
-    assert.strictEqual((await t.order(await t.upload("a6"), { wa: "081299990000" })).status, 200); // nomor lain tidak terpengaruh
-  } finally { t.srv.close(); }
-});
 
 test("pengaturan: jalur QRIS tidak boleh keluar dari folder privat", () => {
   const { coerce } = require("../parafrase/settings");
@@ -51,14 +40,3 @@ test("pengaturan: jalur QRIS tidak boleh keluar dari folder privat", () => {
   assert.strictEqual(coerce("qris_image_path", "qris/qris.png"), "qris/qris.png");
 });
 
-test("tanpa Origin, semua POST publik ditolak (CSRF)", async () => {
-  const t = await boot();
-  try {
-    const j = await (await t.order(await t.upload("csrf"))).json();
-    for (const [u, body] of [["/ms/parafrase/order", "{}"], ["/ms/parafrase/lookup", "{}"]]) {
-      const r = await fetch(t.base + u, { method: "POST", headers: { "content-type": "application/json" }, body }); assert.strictEqual(r.status, 403, u);
-    }
-    const fd = new FormData(); fd.append("proof", new Blob([await jpg(5)]), "b.jpg");
-    assert.strictEqual((await fetch(t.base + `/ms/parafrase/order/${j.token}/proof`, { method: "POST", body: fd })).status, 403);
-  } finally { t.srv.close(); }
-});

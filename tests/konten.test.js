@@ -24,21 +24,6 @@ async function boot(over = {}, ai) {
 }
 const FORBID = /Ruang Akademik|ruangakademikut|nextaja|Analisa|Lab Studio/i;
 
-test("nav: Kelas Tuton, Komunitas, Alat UT, Panduan Maba, Blog; Cek Pesanan dan Masuk tidak tampil di mana pun", async () => {
-  const t = await boot();
-  try {
-    for (const p of ["/tutorial-online", "/komunitas", "/tentang", "/bedah-data-ut", "/beranda", "/ruangakademikut/layanan", "/ruangakademikut/cek-parafrase-mandiri", "/ruangakademikut/blog-ut", "/panduan-maba", "/sitasi-apa", "/ruangakademikut/pesanan"]) {
-      const r = await t.get(p); assert.strictEqual(r.status, 200, p); const h = await r.text();
-      assert.ok(/Kelas Tuton/.test(h) && /Komunitas/.test(h) && />Panduan Maba</.test(h) && />Blog</.test(h), "menu baru di " + p);
-      assert.ok(!/nav-ord|aria-label="Cek pesanan"|>\s*Cek Pesanan\s*<\/a>/.test(h), "tautan Cek Pesanan masih tampil di " + p);
-      assert.ok(!/File dihapus otomatis <span/.test(h), "banner file dihapus masih tampil di " + p);
-      assert.ok(!/<a (?![^>]*hidden)[^>]*>Masuk<\/a>/.test(h), "tombol Masuk tampil di " + p);
-      assert.ok(/bukan situs resmi/i.test(h), "footer independen di " + p);
-      assert.ok(!FORBID.test(h.replace(/<script[\s\S]*?<\/script>/g, "")), "nama terlarang di " + p + ": " + (h.match(FORBID) || [])[0]);
-    }
-    assert.strictEqual((await t.get("/ruangakademikut/pesanan/abc")).status, 200); // tautan pesanan lama tetap hidup
-  } finally { t.srv.close(); }
-});
 
 test("saklar tampil_cek_pesanan: menu Cek Pesanan muncul lagi saat dinyalakan", () => {
   const html = '<header class="nav"><nav class="links" id="links">x</nav><div class="nav-r"><a class="nav-ord" href="/ruangakademikut/pesanan">🛒</a></div></header>';
@@ -115,16 +100,6 @@ test("Media: pemakaian dilaporkan agar hapus diblokir", async () => {
   } finally { t.srv.close(); }
 });
 
-test("Portofolio: ada kotak Status dengan jujur, placeholder berlabel ilustrasi, tanpa klaim afiliasi", async () => {
-  const t = await boot();
-  try {
-    const h = await (await t.get("/tentang")).text();
-    assert.ok(h.includes("Status, dengan jujur") && /Belum ada penunjukan atau afiliasi resmi/.test(h));
-    assert.ok(/Angka ilustrasi/.test(h) && /ilustrasi, isi dari admin/.test(h));
-    assert.ok(!/(duta|mitra resmi|official partner)/i.test(h));
-    assert.ok(/prefers-reduced-motion/.test(fs.readFileSync(path.join(__dirname, "../parafrase/pages/konten.css"), "utf8")));
-  } finally { t.srv.close(); }
-});
 
 test("Bedah teks: tanpa kunci API pesannya jelas; dengan AI palsu menandai A-D dan cek ulang; teks tidak disimpan", async () => {
   const noKey = await boot();

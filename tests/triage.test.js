@@ -140,34 +140,6 @@ test("resep perbaikan: manual dan jujur (tanpa janji skor, tanpa penulisan ulang
   assert.match(GUIDE.analisis.steps.join(" "), /objek penelitianmu/);
 });
 
-test("HTTP: lanjutkan unggahan Audit ke Cek & Parafrase tanpa unggah ulang, urgensi ikut angka Drillbit, dan bisa dipesan", async () => {
-  const t = await boot();
-  try {
-    const send = async (path, buf) => { const fd = new FormData(); fd.append("file", new Blob([buf]), "tugas.docx"); const r = await fetch(t.base + path, { method: "POST", body: fd, headers: t.H }); return r.json(); };
-    const audit = await send("/ms/audit/upload", await docx("Penting untuk diingat bahwa hal ini menunjukkan bahwa kinerja naik."));
-    assert.ok(audit.uploadId && audit.triage && audit.triage.level, JSON.stringify(Object.keys(audit)));
-    assert.ok(!JSON.stringify(audit.triage).includes("koordinasi antardivisi"), "ringkasan urgensi audit tidak membocorkan teks dokumen (kutipan kalimat memang tampil di daftar temuan)");
-    const id = audit.uploadId;
-    const r1 = await fetch(t.base + "/ms/parafrase/upload/" + id);
-    assert.strictEqual(r1.status, 200); assert.strictEqual(r1.headers.get("cache-control"), "no-store");
-    const j = await r1.json();
-    assert.strictEqual(j.uploadId, id); assert.strictEqual(j.file.name, "tugas.docx"); assert.ok(j.detected.words > 0 && j.notes.total >= 0 && j.quote.total > 0);
-    assert.strictEqual(j.triage.basis, "pola");
-    assert.deepStrictEqual(j.triage.internal, audit.triage.internal, "Audit dan Parafrase menampilkan angka internal yang sama");
-    const over = await (await fetch(t.base + "/ms/parafrase/upload/" + id + "?sim=40&ai=35")).json();
-    assert.strictEqual(over.triage.level, "mendesak"); assert.strictEqual(over.triage.basis, "drillbit");
-    assert.deepStrictEqual(over.triage.gap, { sim: 15, ai: 15 });
-    assert.ok(!JSON.stringify(over).includes("koordinasi antardivisi"), "resume tidak membocorkan teks");
-    t.m.settings.set({ drillbit_ai_max: 50, drillbit_sim_max: 60 });
-    assert.notStrictEqual((await (await fetch(t.base + "/ms/parafrase/upload/" + id + "?sim=40&ai=35")).json()).triage.level, "mendesak", "batas acuan admin langsung berlaku");
-    const pv = await (await fetch(t.base + "/ms/parafrase/preview/" + id)).json();
-    assert.ok(pv.triage && pv.paragraphs.every(p => Number.isInteger(p.no)), "pratinjau membawa triage dan nomor paragraf");
-    const ord = await t.order(id);
-    assert.strictEqual(ord.status, 200, "unggahan dari Audit bisa langsung dipesan sebagai Cek & Parafrase");
-    assert.strictEqual((await fetch(t.base + "/ms/parafrase/upload/" + id)).status, 404, "setelah jadi pesanan tidak bisa dibuka lagi lewat jalur ini");
-    for (const bad of ["abc", "0".repeat(32), "../../etc/passwd"]) assert.strictEqual((await fetch(t.base + "/ms/parafrase/upload/" + bad)).status, 404, bad);
-  } finally { t.srv.close(); }
-});
 
 test("pengaturan urgensi: divalidasi, punya bawaan, dan tidak ikut konfigurasi publik", () => {
   const { open } = require("../parafrase/db"), { create } = require("../parafrase/settings");

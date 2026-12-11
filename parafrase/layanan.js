@@ -12,7 +12,6 @@ const multer = require("multer");
 const { requirements, checkStage } = require("./metopen");
 const { checkFree } = require("./revisi");
 const simulasi = require("./simulasi");
-const jasa = require("./jasa");
 
 const SV = {
   tugas:          { label: "Tugas", price: 35000, kind: "tugas" },
@@ -50,92 +49,7 @@ module.exports = function mountLayanan({ app, express, db, settings, orders, not
   app.get("/ms/layanan/config", (req, res) => { res.set("Cache-Control", "public, max-age=5"); res.json(Object.fromEntries(Object.entries(SV).filter(([, v]) => !v.hidden).map(([k, v]) => [k, { label: labelOf(k), price: priceOf(k), kind: v.kind, closed: isOff(k), ...(v.of ? { of: v.of } : {}), ...requirements(k) }]))); });
 
   const up = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_MB * 1048576, files: MAX_FILES, fields: 8 } }).array("files", MAX_FILES);
-  app.post("/ms/layanan/order", (req, res) => {
-    res.set("Cache-Control", "no-store");
-    if (!sameOrigin(req)) return res.status(403).json({ error: "Permintaan ditolak." });
-    const now = Date.now(), h = hashIp(req.ip);
-    if (limited("o:" + h, 10, now)) return res.status(429).json({ error: "Terlalu banyak pesanan dari jaringan ini. Coba lagi nanti." });
-    up(req, res, async err => {
-      if (err) return res.status(err.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({ error: err.code === "LIMIT_FILE_SIZE" ? `File terlalu besar (maksimal ${MAX_MB} MB per file).` : `Unggahan gagal. Maksimal ${MAX_FILES} file.` });
-      try {
-        const b = req.body || {}, files = req.files || [];
-        const sv = SV[b.service]; if (!sv) throw bad(400, "Pilih jenis layanan.");
-        if (sv.hidden) throw bad(410, "Metopen Tugas 4 sudah tidak tersedia. Metopen UT sekarang sampai Tugas 3.");
-        if (isOff(b.service)) throw bad(409, `Layanan ${labelOf(b.service)} sedang tidak dibuka. Hubungi admin lewat WhatsApp.`);
-        const wa = wa62(b.wa); if (!wa) throw bad(400, "Nomor WhatsApp tidak valid.");
-        if (b.agree !== "true") throw bad(400, "Centang persetujuan syarat dan kebijakan privasi.");
-        const brief = String(b.brief || "").trim().slice(0, 4000);
-        if (brief.length < 5 && !files.length) throw bad(400, "Tulis kebutuhanmu atau unggah file soalnya.");
-        for (const f of files) { const e = ext(f.originalname); if (!MAGIC[e] || !MAGIC[e](f.buffer)) throw bad(415, "File harus berupa Word (.docx), PDF, gambar (.png/.jpg), atau .txt yang valid."); }
-        const stageErr = checkStage(b.service, labelOf(b.service), files.length, brief); if (stageErr) throw bad(400, stageErr);
-        const unpaid = db.prepare("SELECT 1 FROM orders WHERE wa_number=? AND status='menunggu_bayar' AND pay_expires_at>?").all(wa, now);
-        if (unpaid.length >= 3) throw bad(429, "Kamu masih punya 3 pesanan yang belum dibayar. Selesaikan atau tunggu kedaluwarsa dulu.");
-
-        let free = false, parent = null;
-        if (sv.kind === "revisi") {
-          const pid = String(b.parentId || "").trim().toUpperCase();
-          if (pid) {
-            parent = db.prepare("SELECT * FROM orders WHERE id=?").get(pid);
-            const used = parent ? db.prepare("SELECT COUNT(*) n FROM orders WHERE parent_order_id=? AND service LIKE 'revisi%'").get(pid).n : 0;
-            const bad2 = checkFree({ sv, parent, parentSv: parent && SV[parent.service], wa, used }); if (bad2) throw bad(bad2.status, bad2.error);
-            free = true;
-          } else if (!files.length) throw bad(400, "Revisi dari luar perlu file lamanya. Unggah file yang mau direvisi.");
-          if (!brief || brief.length < 5) throw bad(400, "Tempel masukan dari tutor di kotak kebutuhan.");
-        }
-        if (!jasa.buka() && !free) throw bad(410, jasa.PESAN);
-
-        /* Simulasi presentasi: wajib unggah file penelitian; gratis dipesan (harga 0), satu yang aktif per akun dan paling banyak 3 per hari agar tim tidak kebanjiran. */
-        if (sv.kind === "simulasi") {
-          if (!files.length) throw bad(400, "Unggah file penelitianmu (Word atau PDF) supaya simulasinya sesuai isi penelitianmu.");
-          const who = userFrom && userFrom(req);
-          if (who) {
-            const act = db.prepare("SELECT COUNT(*) n FROM orders WHERE user_id=? AND service='simulasi' AND status IN ('baru_dibayar','dikerjakan','menunggu_bayar')").get(String(who.id)).n;
-            if (act >= 1) throw bad(429, "Simulasimu yang sebelumnya masih dikerjakan. Tunggu hasilnya dulu, lalu pesan lagi.");
-            const day = db.prepare("SELECT COUNT(*) n FROM orders WHERE user_id=? AND service='simulasi' AND created_at>?").get(String(who.id), now - 86400e3).n;
-            if (day >= 3) throw bad(429, "Batas 3 simulasi per hari tercapai. Coba lagi besok.");
-          }
-          if (priceOf(b.service) === 0) free = true;
-        }
-        const cfg = settings.getAll(), token = crypto.randomBytes(24).toString("hex");
-        const base = free ? 0 : priceOf(b.service);
-        const payExp = now + cfg.payment_window_minutes * 60e3;
-        const r = db.transaction(() => {
-          const last = db.prepare("SELECT MAX(CAST(SUBSTR(id,4) AS INTEGER)) n FROM orders").get().n || 1000;
-          const id = "NA-" + (last + 1);
-          let code = 0;
-          if (!free && cfg.unique_code_enabled) {
-            const taken = new Set(db.prepare("SELECT total FROM orders WHERE status IN ('menunggu_bayar','menunggu_verifikasi')").all().map(x => x.total));
-            const fr = []; for (let c = 1; c <= cfg.unique_code_max; c++) if (!taken.has(base + c)) fr.push(c);
-            if (!fr.length) throw bad(503, "Sistem pembayaran sedang penuh. Coba lagi beberapa menit lagi.");
-            code = fr[crypto.randomInt(fr.length)];
-          }
-          const total = base + code, title = labelOf(b.service) + (brief ? ": " + brief.replace(/\s+/g, " ").slice(0, 60) : "");
-          db.prepare(`INSERT INTO orders(id,public_token,wa_number,title,language,doc_type,service,brief,word_count,original_file,status,lane,price_per_word,min_price,fast_price,base_total,unique_code,total,deadline_at,pay_expires_at,confirmed_at,confirmed_by,parent_order_id,created_at,updated_at)
-                      VALUES(?,?,?,?,?,'layanan',?,?,0,NULL,?, 'biasa',0,0,0,?,?,?,?,?,?,?,?,?,?)`)
-            .run(id, token, wa, title, "id", b.service, brief, free ? "baru_dibayar" : "menunggu_bayar", base, code, total, now + 7 * 86400e3, payExp, free ? now : null, free ? "gratis" : null, parent ? parent.id : null, now, now);
-          orders.event(id, "dibuat", `layanan=${b.service} total=${total} gratis=${free} ip=${h}`, now);
-          const uid = (userFrom && userFrom(req) || {}).id;
-          if (uid) db.prepare("UPDATE orders SET user_id=? WHERE id=?").run(String(uid), id);
-          return { id, total };
-        })();
-        const att = [];
-        for (let i = 0; i < files.length; i++) {
-          const rel = `layanan/${r.id}/${i + 1}-${safeName(files[i].originalname)}`;
-          await fsp.mkdir(path.dirname(priv(rel)), { recursive: true });
-          await fsp.writeFile(priv(rel), files[i].buffer, { mode: 0o600 });
-          att.push({ name: safeName(files[i].originalname), path: rel, size: files[i].size });
-        }
-        if (att.length) db.prepare("UPDATE orders SET attach_json=? WHERE id=?").run(JSON.stringify(att), r.id);
-        res.json({ orderId: r.id, token, total: r.total, free, url: U("/ruangakademikut/pesanan/") + token });
-      } catch (e) {
-        if (e.status) return res.status(e.status).json({ error: e.message, ...(e.login ? { login: true } : {}) });
-        console.error("[layanan] pesanan gagal:", e && e.message); res.status(500).json({ error: "Pesanan tidak bisa dibuat. Coba lagi." });
-      }
-    });
-  });
-
-  /* ---------- admin ---------- */
-  const attOf = o => { try { return JSON.parse(o.attach_json || "[]"); } catch { return []; } };
+  app.post("/ms/layanan/order", (req, res) => res.status(410).json({ error: "Layanan ini sudah ditutup. Panduan belajar gratis ada di /tugas-ut." }));
   app.get("/ms/admin/layanan", requireAdmin, (req, res) => {
     res.set("Cache-Control", "no-store");
     const rows = db.prepare("SELECT * FROM orders WHERE doc_type='layanan' AND (status IN ('baru_dibayar','dikerjakan') OR (status='terkirim' AND files_deleted_at IS NULL)) ORDER BY CASE status WHEN 'terkirim' THEN 1 ELSE 0 END, created_at").all();

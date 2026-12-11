@@ -23,16 +23,6 @@ test("landing: satu H1 berkata kunci, sub-judul bukan H1, kartu Audit/Cek di baw
     assert.ok(!/id="ulasan">/.test(html), "tanpa testimoni asli bagiannya tetap tersembunyi");
   } finally { srv.close(); }
 });
-test("testimoni asli ditulis di HTML awal dan teksnya di-escape", async () => {
-  const { srv, get } = await boot([{ id: "a", nama: "Rina <b>", ket: "Maba", teks: "Sangat \"membantu\" & cepat", img: "" }]);
-  try {
-    const { html } = await get("/beranda");
-    assert.match(html, /<section class="s" id="ulasan">/);
-    assert.match(html, /<q>Sangat &quot;membantu&quot; &amp; cepat<\/q>/);
-    assert.match(html, /Rina &lt;b&gt;/);
-    assert.ok(!html.includes("Rina <b>"));
-  } finally { srv.close(); }
-});
 test("halaman Tentang: ada, satu H1, tanpa klaim karangan, disclaimer ada", async () => {
   const { srv, get } = await boot();
   try {

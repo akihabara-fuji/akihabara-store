@@ -47,6 +47,9 @@ STAMP=$(date +%Y%m%d-%H%M%S)
 BK=/root/koin-backup-$STAMP.tgz
 BKDB=/root/koin-parafrase-$STAMP.db
 EXIST=(); for f in "${FILES[@]}"; do [ -e "$f" ] && EXIST+=("$f"); done
+# berkas jasa pengerjaan tugas yang dihapus permanen di rilis ini (ikut dicadangkan, lalu dibuang)
+GONE=(parafrase/pages/hub.html parafrase/pages/cek.html parafrase/pages/cek.js parafrase/pages/layanan.html parafrase/pages/tutorial-online.html parafrase/pages/tutorial.js parafrase/pages/tutorial.css)
+for f in "${GONE[@]}"; do [ -e "$f" ] && EXIST+=("$f"); done
 tar czf "$BK" -C "$APP" "${EXIST[@]}"
 printf '%s\n' "${FILES[@]}" > "$BK.files"
 node -e "require('$APP/node_modules/better-sqlite3')('$APP/data/parafrase.db',{readonly:true}).backup('$BKDB').then(()=>console.log('backup database ok'))"
@@ -67,6 +70,7 @@ trap 'echo "GAGAL di baris $LINENO: $BASH_COMMAND"; rollback; rm -rf "$T"' ERR
 for f in "${FILES[@]}"; do case "$f" in *.js) node --check "$T/new/$f";; esac; done
 [ $LOCK = 1 ] && ca-lock unlock >/dev/null && echo "Kunci dibuka sementara untuk rilis."
 for f in "${FILES[@]}"; do mkdir -p "$(dirname "$APP/$f")"; cp "$T/new/$f" "$APP/$f"; done
+for f in "${GONE[@]}"; do rm -f "$APP/$f"; done
 # nama lama di teks yang tampil (landing dan tab admin) diganti; alamat/href tidak disentuh
 for f in public/index.html admin/index.html; do [ -f "$APP/$f" ] && sed -i "s/Ruang Akademik UT/Catatan Akademik/g; s/Ruang Akademik/Catatan Akademik/g" "$APP/$f"; done
 
@@ -78,9 +82,11 @@ cl(){ curl -sL -o /dev/null -w '%{http_code}' --resolve "$1:443:127.0.0.1" "http
 get(){ curl -fsS --resolve "$1:443:127.0.0.1" "https://$1$2"; }
 has(){ local b; b=$(get "$1" "$2") || return 1; [[ "$b" == *"$3"* ]]; }
 CA="${CA_HOST:-catatanakademik.com}"
-for u in / /blog /sitemap.xml /robots.txt /admin/ /layanan /portal-ut /kalkulator-nilai-ut /ms/layanan/config /ms/galeri /buat-cv-ats /sampul-tugas /surat-lamaran /tracker-kelulusan /kalender-akademik /panduan-maba /kisi-kisi /kisi-kisi/spin4401-filologi /kisi-kisi/ekma4111-pengantar-bisnis/ /kisi-kisi/adbi4130-pengantar-administrasi-niaga /kisi-kisi/indeks/a /kisi-kisi/prodi/akuntansi-s1 /ms/kisi/list; do x=$(c $CA "$u"); echo "$CA$u $x"; [ "$x" = 200 ] || { [ "$x" = 301 ] && case "$u" in /buat-cv-ats|/surat-lamaran) true;; *) false;; esac; }; done
+for u in / /blog /sitemap.xml /robots.txt /admin/ /tugas-ut /ms/privasi /ads.txt /portal-ut /kalkulator-nilai-ut /ms/layanan/config /ms/galeri /buat-cv-ats /sampul-tugas /surat-lamaran /tracker-kelulusan /kalender-akademik /panduan-maba /kisi-kisi /kisi-kisi/spin4401-filologi /kisi-kisi/ekma4111-pengantar-bisnis/ /kisi-kisi/adbi4130-pengantar-administrasi-niaga /kisi-kisi/indeks/a /kisi-kisi/prodi/akuntansi-s1 /ms/kisi/list; do x=$(c $CA "$u"); echo "$CA$u $x"; [ "$x" = 200 ] || { [ "$x" = 301 ] && case "$u" in /buat-cv-ats|/surat-lamaran) true;; *) false;; esac; }; done
 for u in /ruangakademikut /ruangakademikut/layanan /ruangakademikut/assets/studio.js /ruangakademikut/assets/parachute.js; do x=$(cl $CA "$u"); echo "portal CA ${u##*/} $x"; [ "$x" = 200 ]; done
 x=$(c $CA /ruangakademikut/audit); echo "portal CA audit $x"; [ "$x" = 200 ] || [ "$x" = 301 ]
+for u in /layanan /layanan-ut /cek-parafrase-mandiri; do x=$(c $CA "$u"); echo "jasa lama $u $x"; [ "$x" = 301 ]; done
+has $CA /ms/privasi 'adssettings.google.com' || { echo "Kebijakan privasi baru tidak tampil"; false; }
 has $CA /sitemap.xml 'kisi-kisi/indeks/a</loc><lastmod>' || { echo "Sitemap tidak memuat indeks kisi-kisi"; false; }
 has $CA /sitemap.xml "kisi-kisi/prodi/akuntansi-s1</loc>" || { echo "Sitemap tidak memuat prodi kisi-kisi"; false; }
 has $CA /admin/ 'Admin · Catatan Akademik' || { echo "Panel admin CA tidak tampil di /admin"; false; }

@@ -13,9 +13,6 @@ const path = require("path");
 
 const PAGES = {
   "beranda.html": "Beranda (landing)",
-  "hub.html": "Halaman Layanan UT",
-  "cek.html": "Cek & Parafrase Mandiri",
-  "layanan.html": "Form Tugas, Diskusi, Metopen, Revisi",
   "pesanan.html": "Cek Pesanan",
   "blog-ut.html": "Halaman blog",
   "alat-nilai.html": "Kalkulator Nilai UT",

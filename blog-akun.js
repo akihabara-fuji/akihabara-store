@@ -761,7 +761,7 @@ fetch("/ms/auth/me",{cache:"no-store"}).then(function(r){return r.json()}).then(
       <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Beranda</a><span aria-hidden="true">/</span><span aria-current="page">Panduan Tugas UT</span></nav>
       <h1>Panduan Tugas UT: Tuton, Tugas Mandiri, dan Cara Mengeceknya</h1>
       <p class="bx-lead">Satu halaman untuk mulai: apa yang perlu disiapkan sebelum mengerjakan tugas UT, tulisan pendukung yang sudah kami terbitkan, dan alat untuk memeriksa tugasmu sebelum dikumpulkan.</p>
-      <section class="ax-box" style="margin:0 0 18px"><h2>Urutan kerja yang aman</h2><ol style="margin:0;padding-left:20px;line-height:1.85"><li>Baca soal dan petunjuk tugas dari tutor, lalu catat tenggat dan format yang diminta.</li><li>Pakai modul dan sumber resmi UT sebagai rujukan utama. Fakta resmi dicek ke <a href="https://www.ut.ac.id" rel="noopener" target="_blank">ut.ac.id</a>.</li><li>Tulis dengan bahasamu sendiri, cantumkan sitasi dan daftar pustaka yang bisa ditelusuri.</li><li>Periksa dulu lewat <a href="/ruangakademikut/cek-parafrase-mandiri">Cek &amp; Parafrase Mandiri</a>, lalu perbaiki bagian yang ditandai.</li><li>Kumpulkan sebelum tenggat, dan simpan bukti pengumpulannya.</li></ol></section>
+      <section class="ax-box" style="margin:0 0 18px"><h2>Urutan kerja yang aman</h2><ol style="margin:0;padding-left:20px;line-height:1.85"><li>Baca soal dan petunjuk tugas dari tutor, lalu catat tenggat dan format yang diminta.</li><li>Pakai modul dan sumber resmi UT sebagai rujukan utama. Fakta resmi dicek ke <a href="https://www.ut.ac.id" rel="noopener" target="_blank">ut.ac.id</a>.</li><li>Tulis dengan bahasamu sendiri, cantumkan sitasi dan daftar pustaka yang bisa ditelusuri.</li><li>Baca ulang dan periksa sendiri sebelum dikirim.</li><li>Kumpulkan sebelum tenggat, dan simpan bukti pengumpulannya.</li></ol></section>
       ${groups.map(sect).join("")}
       <section class="ax-box" style="margin:0 0 18px"><h2>Alat yang membantu</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">${tools.map(([n, u, d]) => `<a class="ax-rel" href="${u}" style="display:block;padding:12px 14px"><b>${n}</b><br><span style="font-size:13px;opacity:.8">${d}</span></a>`).join("")}</div></section>
       <p class="ax-note">Angka dan skor di alat kami dihitung berdasarkan aturan modul. Itu bukan hasil Drillbit dan bukan penilaian resmi UT, dan kami tidak menjanjikan nilai atau persentase tertentu. ${mod ? `Terakhir diperbarui ${esc(shortDate(mod))}. ` : ""}Lihat <a href="/ruangakademikut/tentang#editorial">kebijakan editorial dan sumber</a>.</p>
@@ -1127,6 +1127,31 @@ var links=[].slice.call(document.querySelectorAll(".ax-left a")),hs=links.map(fu
     const body = `<section class="pg"><div class="wrap narrow"><article class="card" style="padding:28px;line-height:1.75">${html.replace(/\{WA\}/g, `<a href="https://wa.me/${wa}" rel="noopener">WhatsApp admin</a>`)}</article></div></section>`;
     res.type("html").send(layout({ title, desc, path: pth, body }));
   };
+  if (ACAD_ONLY) {
+    app.get(["/ms/privasi", "/privasi"], legalPage("Kebijakan Privasi — Catatan Akademik", "Data yang dikumpulkan Catatan Akademik, cookie, dan iklan.", "/ms/privasi", `
+    <h1>Kebijakan Privasi</h1>
+    <p>Terakhir diperbarui: 11 Desember 2026. Catatan Akademik adalah situs panduan belajar independen di Jakarta Barat, dengan penanggung jawab Dika Priyadi. Bukan situs resmi Universitas Terbuka maupun Google.</p>
+    <h2>Data yang kami simpan</h2>
+    <p>Bila kamu membuat akun atau masuk dengan Google: nama dan alamat email. Sandi disimpan dalam bentuk acak (hash). Bila kamu berkomentar: nama dan isi komentar. Bila kamu mengunggah dokumen ke alat kami atau pernah memesan: berkas, nomor WhatsApp, dan status pesanan. Berkas dihapus otomatis sesuai masa simpan yang tertera di halaman alatnya.</p>
+    <h2>Cookie dan iklan</h2>
+    <p>Kami memakai cookie sesi agar kamu tetap masuk, dan penyimpanan lokal untuk pilihan tampilan. Vendor pihak ketiga, termasuk Google, memakai cookie untuk menayangkan iklan berdasarkan kunjunganmu sebelumnya ke situs ini atau situs lain. Cookie iklan memungkinkan Google dan mitranya menayangkan iklan berdasarkan kunjungan tersebut.</p>
+    <p>Kamu bisa mematikan iklan yang dipersonalisasi di <a href="https://adssettings.google.com" rel="noopener">Setelan Iklan Google</a>, atau menolak cookie vendor lain di <a href="https://www.aboutads.info" rel="noopener">aboutads.info</a>. Cara Google memakai data: <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">kebijakan Google</a>.</p>
+    <h2>Statistik kunjungan</h2>
+    <p>Penghitungan kunjungan milik kami tidak memakai cookie dan tidak menyimpan alamat IP.</p>
+    <h2>Hakmu</h2>
+    <p>Minta akses, perbaikan, atau penghapusan data lewat {WA}. Kami tidak menjual datamu.</p>`));
+    app.get(["/ms/ketentuan", "/ketentuan"], legalPage("Ketentuan — Catatan Akademik", "Aturan pemakaian situs Catatan Akademik.", "/ms/ketentuan", `
+    <h1>Ketentuan Pemakaian</h1>
+    <p>Terakhir diperbarui: 11 Desember 2026.</p>
+    <h2>Isi situs</h2>
+    <p>Panduan, alat gratis, dan bahan belajar untuk mahasiswa. Aturan, jadwal, dan biaya resmi selalu mengikuti ut.ac.id.</p>
+    <h2>Kejujuran akademik</h2>
+    <p>Kami tidak mengerjakan tugas, diskusi, makalah, ujian, atau karya ilmiah atas nama siapa pun, dan tidak menjual soal ujian. Kami tidak menjamin nilai atau kelulusan. Karya yang kamu kumpulkan adalah tanggung jawabmu.</p>
+    <h2>Pembayaran</h2>
+    <p>Produk belajar berbayar memakai QRIS sesuai nominal di halaman pesanan. Jika pembayaran tidak bisa diverifikasi karena kendala dari pihak kami, dana dikembalikan.</p>
+    <h2>Pertanyaan</h2>
+    <p>Hubungi {WA}.</p>`));
+  }
   app.get("/ms/privasi", legalPage("Kebijakan Privasi — nextaja", "Data apa yang nextaja kumpulkan dan bagaimana dipakai.", "/ms/privasi", `
     <h1>Kebijakan Privasi</h1>
     <p>Terakhir diperbarui: Oktober 2026. Situs ini dikelola oleh nextaja, Jakarta Barat.</p>
@@ -1238,7 +1263,7 @@ var links=[].slice.call(document.querySelectorAll(".ax-left a")),hs=links.map(fu
   }
 
   /* halaman statis di sitemap: lastmod = kapan berkas halamannya terakhir berubah (tanggal rilis), bukan tanggal buatan */
-  const SITEMAP_PAGES = { "/ruangakademikut": "hub.html", "/ruangakademikut/cek-parafrase-mandiri": "cek.html", "/ruangakademikut/tentang": "tentang.html", "/ruangakademikut/bedah-laporan": "bedah.html", "/ruangakademikut/layanan": "layanan.html", "/ruangakademikut/tutorial-online": "tutorial-online.html", "/ruangakademikut/kalkulator-nilai-ut": "alat-nilai.html", "/ruangakademikut/sampul-tugas": "alat-sampul.html", "/ruangakademikut/tracker-kelulusan": "alat-tracker.html", "/ruangakademikut/kalender-akademik": "alat-kalender.html", "/ruangakademikut/panduan-maba": "panduan-maba.html", "/ruangakademikut/sitasi-apa": "sitasi.html", "/ruangakademikut/portal-ut": "portal-ut.html", "/ruangakademikut/kisi-kisi": "shell.html" };
+  const SITEMAP_PAGES = { "/ruangakademikut/tentang": "tentang.html", "/ruangakademikut/bedah-laporan": "bedah.html", "/ruangakademikut/tutorial-online": "../konten-pages.js", "/ruangakademikut/kalkulator-nilai-ut": "alat-nilai.html", "/ruangakademikut/sampul-tugas": "alat-sampul.html", "/ruangakademikut/tracker-kelulusan": "alat-tracker.html", "/ruangakademikut/kalender-akademik": "alat-kalender.html", "/ruangakademikut/panduan-maba": "panduan-maba.html", "/ruangakademikut/sitasi-apa": "sitasi.html", "/ruangakademikut/portal-ut": "portal-ut.html", "/ruangakademikut/kisi-kisi": "shell.html" };
   const pageMod = file => { try { return fs.statSync(path.join(__dirname, "parafrase", "pages", file)).mtime.toISOString().slice(0, 10); } catch { return undefined; } };
   // untuk sitemap. /blog-ut tidak didaftarkan: isinya sama dengan /blog (kanonis ke /blog).
   return { userFrom, userById: id => db.users.find(x => x.id === id) || null, userByEmail: e => db.users.find(x => String(x.email || "").toLowerCase() === String(e || "").trim().toLowerCase()) || null, notFound, articlePage, isLive, suggestTags, suggestTopic, tagLabel, posts: () => blog.posts, usersCount: () => db.users.length, usersAll: () => db.users, TOPICS, ACAD_TOPICS, pageUrls: () => (ACAD_ONLY ? [{ loc: `${SITE}/`, lastmod: pageMod("beranda.html"), pri: "1.0" }, { loc: `${SITE}/tugas-ut`, lastmod: published().map(p => String(modifiedAt(p) || "").slice(0, 10)).filter(Boolean).sort().pop(), pri: "0.9" }] : []).concat(Object.entries(SITEMAP_PAGES).map(([u, file]) => ({ loc: `${SITE}${ACAD_ONLY ? (u === "/ruangakademikut" ? "/layanan-ut" : shortPath(u)) : u}`, lastmod: pageMod(file), pri: "0.7" }))), blogUrls: () => published().filter(p => !OFF_TOPIC.includes(p.topic)).map(p => ({ loc: `${SITE}/blog/${p.slug}`, lastmod: String(modifiedAt(p) || "").slice(0, 10), pri: "0.6" })) };

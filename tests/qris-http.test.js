@@ -33,27 +33,6 @@ async function setup() {
 }
 
 
-test("pesanan Cek & Parafrase dan Audit dibuat lewat QRIS, bayar QRIS (menunggu_bayar), /koin dialihkan", async () => {
-  const { docx } = require("./pf-helper");
-  const { srv, call, pf } = await setup();
-  try {
-    pf.settings.set({ free_words: 0 });
-    const up = async path => { const fd = new FormData(); fd.append("file", new Blob([await docx("Isi uji untuk pesanan rupiah.")]), "t.docx"); const r = await call(path, { method: "POST", form: fd }); return r.body.uploadId; };
-    const dok = { wa: "081234567890", agree: true, deadline: Date.now() + 3 * 864e5 };
-    const o = await call("/ms/parafrase/order", { method: "POST", json: { ...dok, uploadId: await up("/ms/parafrase/upload") } });
-    assert.strictEqual(o.status, 200, JSON.stringify(o.body)); assert.ok(!o.body.paid && !o.body.coins, "tidak ada pembayaran koin");
-    const row = pf.db.prepare("SELECT * FROM orders WHERE id=?").get(o.body.orderId);
-    assert.strictEqual(row.status, "menunggu_bayar"); assert.ok(row.unique_code > 0, "kode unik QRIS dipakai"); assert.strictEqual(row.total, row.base_total + row.unique_code);
-    const a = await call("/ms/audit/order", { method: "POST", json: { uploadId: await up("/ms/audit/upload"), wa: "081234567890", agree: true } });
-    if (a.status === 200) { assert.ok(!a.body.paid && !a.body.coins); const ar = pf.db.prepare("SELECT * FROM orders WHERE id=?").get(a.body.orderId); assert.strictEqual(ar.status, "menunggu_bayar"); }
-    else assert.ok(a.status !== 401 && a.status !== 402, "audit tidak minta login atau saldo: " + a.status + JSON.stringify(a.body));
-    const fd = new FormData(); fd.append("file", new Blob([await docx("Penting untuk diingat bahwa hal ini menunjukkan bahwa kinerja naik.")]), "t.docx");
-    const au = await call("/ms/audit/upload", { method: "POST", form: fd });
-    assert.ok(au.body.findings.every(f => !f.open || f.quote !== undefined), "temuan terbuka punya kutipan");
-    assert.ok(au.body.findings.filter(f => !f.open).every(f => !f.detail && !f.quote), "temuan terkunci tidak membocorkan isi");
-    const k = await call("/koin"); assert.strictEqual(k.status, 302);
-  } finally { srv.close(); }
-});
 
 test("audit gratis: temuan dalam 500 kata pertama terbuka semua; di luar batas terkunci tanpa isi", async () => {
   const { docx } = require("./pf-helper");

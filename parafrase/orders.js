@@ -1,7 +1,6 @@
 /* Pesanan: buat pesanan (harga dihitung di server), QRIS manual, bukti bayar, verifikasi admin.
    Status: menunggu_bayar -> menunggu_verifikasi -> baru_dibayar (selanjutnya dikelola Tahap 6b/8). */
 "use strict";
-const jasa = require("./jasa");
 const { U } = require("./acadpaths");
 const fs = require("fs");
 const fsp = fs.promises;
@@ -184,26 +183,7 @@ module.exports = function mountOrders({ app, express, db, settings, root, sameOr
     return { r: tx(), token, payExp, up };
   }
 
-  app.post("/ms/parafrase/order", J, async (req, res) => {
-    if (!jasa.buka()) return res.status(410).json({ error: jasa.PESAN });
-    res.set("Cache-Control", "no-store");
-    if (!sameOrigin(req)) return res.status(403).json({ error: "Permintaan ditolak." });
-    const ipHash = hashIp(req.ip);
-    if (limited("o:" + ipHash, 10)) return res.status(429).json({ error: "Terlalu banyak pesanan dari jaringan ini. Coba lagi nanti." });
-    try {
-      const buyer = userFrom ? userFrom(req) : null;
-      const { r, token, payExp, up } = createOrder(req.body || {}, ipHash, Date.now(), buyer);
-      // Simpan catatan di database (teks asli tetap di server).
-      try {
-        const buf = await fsp.readFile(priv(up.path)); const a = await analyze(buf);
-        saveFindings(db, r.id, analyzeFindings(a.paragraphs, a.bibliographyParagraphIndex, settings.getAll()));
-      } catch (e) { console.error("[parafrase] simpan catatan gagal:", e && e.message); }
-      res.json({ orderId: r.id, token, total: r.total, uniqueCode: r.code, expiresAt: payExp, url: U("/ruangakademikut/pesanan/") + token });
-    } catch (e) {
-      if (e.status) return res.status(e.status).json(failBody(e));
-      console.error("[parafrase] buat pesanan gagal:", e && e.message); res.status(500).json({ error: "Pesanan tidak bisa dibuat. Coba lagi." });
-    }
-  });
+  app.post("/ms/parafrase/order", (req, res) => res.status(410).json({ error: "Layanan ini sudah ditutup. Panduan belajar gratis ada di /tugas-ut." }));
 
   /* ---------- status publik ---------- */
   /* resultText untuk layanan biasa apa adanya. Simulasi presentasi: tanya jawab dipotong di server sampai dibuka (lihat simulasi.js). */

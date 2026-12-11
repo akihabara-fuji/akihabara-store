@@ -1,7 +1,6 @@
 /* Isi HTML halaman Kelas Tuton, Komunitas, Kegiatan, Portofolio, Bedah teks. Dibangun di server dari data/konten.json
    (dibaca lewat app.locals.konten) lalu dibungkus shell.html oleh pages.js. Tautan memakai /ruangakademikut/..., diperpendek oleh shorten(). */
 "use strict";
-const jasa = require("./jasa");
 const fs = require("fs");
 const path = require("path");
 const GRAD = { Sosial: "linear-gradient(135deg,#d9d2ff,#b9a9ff)", Kebersamaan: "linear-gradient(135deg,#c9efe8,#8fd6c8)", Akademik: "linear-gradient(135deg,#ffe3c2,#ffc27a)" };
@@ -17,14 +16,7 @@ module.exports = function build(app) {
     ? `<button type="button" class="yt${cover ? " yt-cv" : ""}" data-id="${id}" aria-label="Putar video: ${K().E(label)}"${cover ? ` style="background-image:url('${cover}')"` : ""}><span class="yt-p"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="yt-t">${K().E(label)}</span><span class="yt-s">Klik untuk memuat video dari YouTube</span></button>`
     : `<div class="yt yt-ph${cover ? " yt-cv" : ""}" role="img" aria-label="Video belum tersedia"${cover ? ` style="background-image:url('${cover}')"` : ""}><span class="yt-p"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="yt-t">${K().E(label)}</span><span class="yt-s">Video segera hadir</span></div>`;
 
-  function testimoni(dasar) {
-    if (!jasa.buka()) return ""; // testimoni lama bercerita soal jasa pengerjaan
-    const E = K().E; let items = []; try { items = typeof app.locals.ulasanPublic === "function" ? app.locals.ulasanPublic().filter(x => x.teks && x.tgl).slice(0, 3) : []; } catch { items = []; }
-    const body = items.length
-      ? `<div class="kt-tm">${items.map(x => `<figure><blockquote>${E(x.teks)}</blockquote><figcaption>${E(x.nama)}${x.ket ? " · " + E(x.ket) : ""} · ${E(K().bln(x.tgl))}</figcaption></figure>`).join("")}</div>`
-      : `<p class="kt-empty">Menunggu cerita proses belajarmu.</p>`;
-    return `<section class="kt-sec"><h2>Kata teman belajar</h2>${body}</section>`;
-  }
+  const testimoni = () => ""; // testimoni lama bercerita soal jasa pengerjaan
 
   const BAN = `<aside class="kt-ban" role="note"><span>Pembaruan: layanan jasa sudah ditutup. Catatan Akademik kini platform edukasi mandiri: belajar memakai AI dengan etis, plus latihan soal dan kisi-kisi UAS UT berbasis modul.</span><a href="/grup?dari=pembaruan">Ikuti kabar di grup WhatsApp</a></aside>`;
   function pustaka(k) {
