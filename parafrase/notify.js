@@ -32,7 +32,7 @@ module.exports = function createNotifier({ db, settings, fetchImpl }) {
     return sent;
   }
 
-  const site = () => (process.env.ACAD_URL || process.env.SITE_URL || "https://nextaja.com").replace(/\/+$/, "");
+  const site = () => (process.env.ACAD_URL || process.env.SITE_URL || "https://catatanakademik.com").replace(/\/+$/, "");
   const link = o => `${site()}${process.env.ACAD_URL ? "" : "/ruangakademikut"}/pesanan/${o.public_token}`;
   /* Hanya dua pesan ke pelanggan: yang butuh tindakan (bukti bayar ditolak) dan hasil selesai. Status lain terlihat di tautan pesanan. */
   const days = cfg => Math.max(1, Math.round((cfg.retention_hours || 720) / 24));

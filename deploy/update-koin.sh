@@ -48,7 +48,7 @@ BK=/root/koin-backup-$STAMP.tgz
 BKDB=/root/koin-parafrase-$STAMP.db
 EXIST=(); for f in "${FILES[@]}"; do [ -e "$f" ] && EXIST+=("$f"); done
 # berkas jasa pengerjaan tugas yang dihapus permanen di rilis ini (ikut dicadangkan, lalu dibuang)
-GONE=(parafrase/pages/hub.html parafrase/pages/cek.html parafrase/pages/cek.js parafrase/pages/layanan.html parafrase/pages/tutorial-online.html parafrase/pages/tutorial.js parafrase/pages/tutorial.css)
+GONE=(parafrase/pages/hub.html parafrase/pages/cek.html parafrase/pages/cek.js parafrase/pages/layanan.html parafrase/pages/layanan.js parafrase/pages/tutorial-online.html parafrase/pages/tutorial.js parafrase/pages/tutorial.css)
 for f in "${GONE[@]}"; do [ -e "$f" ] && EXIST+=("$f"); done
 tar czf "$BK" -C "$APP" "${EXIST[@]}"
 printf '%s\n' "${FILES[@]}" > "$BK.files"
@@ -101,4 +101,6 @@ echo "$REF" >> "$REL"
 
 echo
 echo "SELESAI. Versi $REF aktif."
-echo "Rollback: ca-lock unlock; xargs -a $BK.files -I{} rm -f $APP/{}; tar xzf $BK -C $APP && pm2 restart nextaja --update-env; ca-lock lock"
+# permintaan pemilik: cadangan kode dan unduhan dibuang; cadangan database (data pelanggan) disimpan
+rm -f /root/koin-backup-*.tgz /root/koin-backup-*.tgz.files; rm -rf "$CACHE"
+echo "Cadangan kode dihapus. Data pelanggan: $BKDB"

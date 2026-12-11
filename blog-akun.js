@@ -829,7 +829,7 @@ fetch("/ms/auth/me",{cache:"no-store"}).then(function(r){return r.json()}).then(
     const cvSrc = p.cover || (preview ? "" : autoCover(p));
     const img = cvSrc ? (/^https?:/.test(cvSrc) ? cvSrc : SITE + cvSrc) : SITE + "/icon-512.png";
     const url = `${SITE}/blog/${p.slug}`;
-    const author = ACAD_ONLY && (!p.author || p.author === "dk") ? "Tim Catatan Akademik" : (p.author || DEFAULT_AUTHOR);
+    const author = ACAD_ONLY ? "Tim Catatan Akademik" : (p.author || DEFAULT_AUTHOR);
     const pub = p.publishedAt || p.publishAt || new Date().toISOString();
     const mod0 = modifiedAt(p) || pub, mod = Date.parse(mod0) < Date.parse(pub) ? pub : mod0; // tanggal ubah tidak boleh sebelum terbit
     const showUpd = Date.parse(mod) - Date.parse(pub) > 864e5; // "Diperbarui" hanya bila isi berubah lebih dari sehari setelah terbit
@@ -1036,7 +1036,7 @@ var links=[].slice.call(document.querySelectorAll(".ax-left a")),hs=links.map(fu
 
   /* ============================== LAB STUDIO (satu kesatuan) ============================== */
   app.get("/ms/labstudio", (req, res, next) => {
-    if (ACAD_ONLY) return res.redirect(301, (process.env.SITE_URL || "https://nextaja.com").replace(/\/+$/, "") + "/ms/labstudio");
+    if (ACAD_ONLY) return res.redirect(301, "/");
     const wa = String(SOCIAL().waNumber || "").replace(/\D/g, "");
     const body = `<section class="pg"><div class="wrap">
       <span class="eyebrow">Lab Studio</span>
@@ -1078,6 +1078,7 @@ var links=[].slice.call(document.querySelectorAll(".ax-left a")),hs=links.map(fu
 
   /* ---- Studio Konten Fase 0: desain tipografi + kerangka caption, semua di browser ---- */
   app.get("/ms/studio", (req, res) => {
+    if (ACAD_ONLY) return res.redirect(301, "/");
     const body = `<section class="pg"><div class="wrap">
   <span class="eyebrow">Studio Konten · Fase 0</span>
   <h1>Foto jadi konten siap posting</h1>
@@ -1130,7 +1131,7 @@ var links=[].slice.call(document.querySelectorAll(".ax-left a")),hs=links.map(fu
   if (ACAD_ONLY) {
     app.get(["/ms/privasi", "/privasi"], legalPage("Kebijakan Privasi — Catatan Akademik", "Data yang dikumpulkan Catatan Akademik, cookie, dan iklan.", "/ms/privasi", `
     <h1>Kebijakan Privasi</h1>
-    <p>Terakhir diperbarui: 11 Desember 2026. Catatan Akademik adalah situs panduan belajar independen di Jakarta Barat, dengan penanggung jawab Dika Priyadi. Bukan situs resmi Universitas Terbuka maupun Google.</p>
+    <p>Terakhir diperbarui: 11 Desember 2026. Catatan Akademik adalah situs panduan belajar independen di Jakarta Barat. Bukan situs resmi Universitas Terbuka maupun Google.</p>
     <h2>Data yang kami simpan</h2>
     <p>Bila kamu membuat akun atau masuk dengan Google: nama dan alamat email. Sandi disimpan dalam bentuk acak (hash). Bila kamu berkomentar: nama dan isi komentar. Bila kamu mengunggah dokumen ke alat kami atau pernah memesan: berkas, nomor WhatsApp, dan status pesanan. Berkas dihapus otomatis sesuai masa simpan yang tertera di halaman alatnya.</p>
     <h2>Cookie dan iklan</h2>

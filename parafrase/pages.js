@@ -15,7 +15,7 @@ module.exports = function mountPages({ app, express, texts = null, settings = nu
     res.set({ "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "X-Frame-Options": ADM.test(req.originalUrl) ? "SAMEORIGIN" : "DENY", "Content-Security-Policy": ADM.test(req.originalUrl) ? "frame-ancestors 'self'" : "frame-ancestors 'none'" });
     next();
   });
-  const SITE = (process.env.ACAD_URL || process.env.SITE_URL || "https://nextaja.com").replace(/\/+$/, "");
+  const SITE = (process.env.ACAD_URL || process.env.SITE_URL || "https://catatanakademik.com").replace(/\/+$/, "");
   /* Domain akademik: tautan halaman dipendekkan (tanpa /ruangakademikut). nginx yang menerjemahkan balik; aset dan API tetap di jalur lama. */
   const shorten = h => !SHORT ? h : shortPaths(h
     .replace(/<link rel="icon"[^>]*>/g, (() => { let n = 0; return () => n++ ? "" : '<link rel="icon" href="/ruangakademikut/assets/ca/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/ruangakademikut/assets/ca/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/ruangakademikut/assets/ca/icon-192.png">'; })())
@@ -145,7 +145,7 @@ module.exports = function mountPages({ app, express, texts = null, settings = nu
   /* Verifikasi Bing Webmaster Tools (kode per akun, bukan rahasia) */
   app.get("/BingSiteAuth.xml", (req, res) => res.type("application/xml").set("Cache-Control", "public, max-age=3600")
     .send('<?xml version="1.0"?>\n<users>\n\t<user>5A51A6D49E191DE95E89EA165A5F3815</user>\n</users>'));
-  const ASSETS = new Set(["konten.css", "konten.js", "bedah-teks.js", "site.css", "hub.css", "common.js", "pesanan.js", "admin.js", "studio.js", "bedah.js", "layanan.js", "baru.css", "amber.css", "slate.css", "kgrid.js", "parachute.js", "layanan-admin.js", "blog-ut.js", "nilai-ut.js", "kalkulator.js", "wordlib.js", "sampul.js", "tracker.js", "kalender.js", "maba.js", "logo-ut.png", "ut-logo-kisi.png", "sitasi-apa.js", "sitasi.js", "kisi.js", "kisi.css", "kisi-admin.js", "tuton-diskusi.webp", "tuton-tugas.webp", "tuton-makalah.webp", "tuton-jurnal.webp", "tuton-metopen.webp"]);
+  const ASSETS = new Set(["konten.css", "konten.js", "bedah-teks.js", "site.css", "hub.css", "common.js", "pesanan.js", "admin.js", "studio.js", "bedah.js", "baru.css", "amber.css", "slate.css", "kgrid.js", "parachute.js", "layanan-admin.js", "blog-ut.js", "nilai-ut.js", "kalkulator.js", "wordlib.js", "sampul.js", "tracker.js", "kalender.js", "maba.js", "logo-ut.png", "ut-logo-kisi.png", "sitasi-apa.js", "sitasi.js", "kisi.js", "kisi.css", "kisi-admin.js", "tuton-diskusi.webp", "tuton-tugas.webp", "tuton-makalah.webp", "tuton-jurnal.webp", "tuton-metopen.webp"]);
   app.get(["/ruangakademikut/assets/:f", "/assets/ut/:f"], (req, res) => {
     if (!ASSETS.has(req.params.f)) return res.status(404).end();
     sendAsset(res, path.join(dir, req.params.f), "no-cache");

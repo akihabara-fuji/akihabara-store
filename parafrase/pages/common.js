@@ -51,7 +51,7 @@
   fetch("/ms/public-config").then(function (r) { return r.json(); }).then(fill).catch(function () {});
 })();
 
-/* Mode Gelap/Terang dan menu seluler: sama dengan nextaja.com (kunci "nx-theme"). */
+/* Mode Gelap/Terang dan menu seluler: sama dengan situs utama (kunci "nx-theme"). */
 (function () {
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-m]");

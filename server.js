@@ -80,7 +80,6 @@ let writing = Promise.resolve();
 const validWa = v => /^\d{8,15}$/.test(String(v || ""));
 const waNow = () => { try { const n = typeof pf !== "undefined" && pf.settings ? String(pf.settings.get("admin_wa_number") || "") : ""; return validWa(n) ? n : ""; } catch { return ""; } };
 const withWa = st => { const n = waNow(); return n ? { ...(st || {}), waNumber: n } : (st || {}); };
-const syncWaFromPanel = next => { try { const n = String((next.settings || {}).waNumber || "").replace(/\D/g, ""); if (validWa(n) && n !== waNow()) pf.settings.set({ admin_wa_number: n }, "panel lama"); } catch (e) { console.error("[nextaja] sinkron nomor WA gagal:", e.message); } };
 
 async function saveStore(next) {
   // tulis atomik + simpan cadangan (maks 40 terakhir)
@@ -236,7 +235,7 @@ app.get("/ms/store", (req, res) => { res.set("Cache-Control", "no-store"); res.j
 app.get("/ms/admin/me", (req, res) => res.json({ authed: isAuthed(req) }));
 app.get("/ms/admin/store", requireAdmin, (req, res) => res.json({ store: { ...store, settings: withWa(store.settings) }, icons: ICONS, themes: THEMES }));
 app.put("/ms/admin/store", requireAdmin, express.json({ limit: "1mb" }), async (req, res) => {
-  try { const next = clean(req.body || {}); await saveStore(next); syncWaFromPanel(next); res.json({ ok: true, store: { ...next, settings: withWa(next.settings) } }); }
+  try { const next = clean(req.body || {}); await saveStore(next); res.json({ ok: true, store: { ...next, settings: withWa(next.settings) } }); }
   catch (e) { console.error(e); res.status(500).json({ error: "Gagal menyimpan." }); }
 });
 
@@ -306,11 +305,12 @@ const isAcadHost = req => ACAD_HOSTS.includes(req.hostname);
 /* www dialihkan permanen ke host utama supaya Google tidak mengindeks dua versi situs yang sama. */
 app.use((req, res, next) => (ACAD_HOSTS.length && req.hostname === "www." + new URL(ACAD).hostname ? res.redirect(301, ACAD + req.originalUrl) : next()));
 const TEMPLATE = path.join(PUB, "index.html");
+app.get("/studio.html", (req, res, next) => (isAcadHost(req) ? res.redirect(301, "/") : next()));
 /* ads.txt Google AdSense: hanya untuk domain akademik (catatanakademik.com). */
 app.get("/ads.txt", (req, res) => (isAcadHost(req) ? res.type("text/plain").send("google.com, pub-9747225711392759, DIRECT, f08c47fec0942fa0\n") : res.status(404).type("text").send("Not found")));
 app.get("/robots.txt", (req, res) => {
   const base = isAcadHost(req) ? ACAD : SITE;
-  res.type("text/plain").send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /ms/\nDisallow: /grup\nDisallow: /go/\n\nSitemap: ${base}/sitemap.xml\n`);
+  res.type("text/plain").send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /ms/\nAllow: /ms/privasi\nAllow: /ms/ketentuan\nDisallow: /grup\nDisallow: /go/\n\nSitemap: ${base}/sitemap.xml\n`);
 });
 /* Sitemap otomatis: modul sitemap.js membangun XML dari data nyata, menulis public/sitemap.xml, dan melayani GET /sitemap.xml. */
 const sitemap = require("./sitemap").create({ SITE, ACAD, extra: { pageUrls: () => extra.pageUrls(), blogUrls: () => extra.blogUrls() }, kisiList: () => (typeof pf !== "undefined" && pf.kisi ? pf.kisi.list() : []), pub: PUB, log: m => console.warn("[sitemap]", m) });
@@ -318,7 +318,8 @@ app.use((req, res, next) => { if (req.method !== "GET" && /^\/ms\/admin\//.test(
 app.get("/sitemap.xml", sitemap.serve(isAcadHost));
 setTimeout(() => { try { sitemap.generateSitemap(); } catch (e) { console.warn("[sitemap]", e.message); } }, 1500).unref();
 setInterval(() => sitemap.schedule(100), 6 * 3600 * 1000).unref();
-app.get(["/", "/index.html"], async (req, res) => {
+app.get(["/", "/index.html"], async (req, res, next) => {
+  if (isAcadHost(req)) { if (req.path === "/index.html") return res.redirect(301, "/"); req.url = "/beranda"; return next(); }
   const html = await fsp.readFile(TEMPLATE, "utf8");
   const json = JSON.stringify(publicStore()).replace(/</g, "\\u003c").replace(/\u2028|\u2029/g, "");
   res.set("Cache-Control", "no-cache");
@@ -354,12 +355,6 @@ app.post("/ms/parafrase/order", needLogin);
 app.post("/ms/layanan/order", needLogin);
 app.post("/ms/audit/order", needLogin);
 const pf = require("./parafrase")({ app, express, requireAdmin, sameOrigin, ROOT, db: caDb, userFrom: extra.userFrom, users: { byId: extra.userById, byEmail: extra.userByEmail } });
-/* Sinkron satu kali: bila nomor belum pernah diubah di Pengaturan CA tetapi panel lama berisi nomor lain, panel lama yang dipakai. */
-try {
-  const touched = caDb.prepare("SELECT 1 FROM settings_log WHERE key='admin_wa_number' LIMIT 1").get();
-  const old = String((store.settings || {}).waNumber || "").replace(/\D/g, "");
-  if (!touched && validWa(old) && old !== waNow()) { pf.settings.set({ admin_wa_number: old }, "sinkron"); console.log("[nextaja] nomor WhatsApp admin disamakan dengan panel lama."); }
-} catch (e) { console.error("[nextaja] sinkron nomor WA dilewati:", e.message); }
 recordHit = (q, s) => { if (!ACAD_HOSTS.length || isAcadHost(q)) pf.traffic.record(q, s); };
 require("./admin-ca")({ app, express, db: caDb, auth: caAuth, requireAdmin, blog: extra, settings: pf.settings, orders: pf.orders, traffic: pf.traffic, texts: pf.texts, pages: pf.pages, ROOT, UPLOADS, sharp, ACAD });
 

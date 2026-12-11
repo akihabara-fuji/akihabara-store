@@ -40,12 +40,13 @@ function fix(html, { file = "", active, cek = false, harga = false } = {}) {
     .replace(/<a href="\/ms\/masuk">(?:Masuk)<\/a>/g, "");
   h = h.replace(/<small class="ft-dis">[^<]*<\/small>/, '<small class="ft-dis">Situs informasi independen, bukan situs resmi Universitas Terbuka (UT). Cocokkan informasi dengan ut.ac.id.</small>');
   if (!/ft-dis/.test(h)) h = h.replace(/(<small>© [^<]*<\/small>)(<\/div><nav class="ft-n")/, '$1<small class="ft-dis">Situs informasi independen, bukan situs resmi Universitas Terbuka (UT). Cocokkan informasi dengan ut.ac.id.</small>$2');
-  if (!/ft-soc/.test(h)) h = h.replace(/(<small class="ft-dis">[^<]*<\/small>)/, '$1<small class="ft-soc">Ikuti: <a href="https://www.instagram.com/catatanakademikut/" target="_blank" rel="noopener">Instagram</a> &middot; <a href="https://www.tiktok.com/@akihabara.fuzi" target="_blank" rel="noopener">TikTok</a></small>');
+  if (!/ft-soc/.test(h)) h = h.replace(/(<small class="ft-dis">[^<]*<\/small>)/, '$1<small class="ft-soc">Ikuti: <a href="https://www.instagram.com/catatanakademikut/" target="_blank" rel="noopener">Instagram</a></small>');
   if (!harga) h = h.replace("</head>", HIDE_PRICE + "</head>");
   return speedHead(h);
 }
 /* Kecepatan: stylesheet Google Fonts tidak lagi memblokir render (dimuat async, ada noscript), favicon ganda dibuang */
 function speedHead(h) {
+  h = String(h).replace(/Dika Priyadi/gi, "Tim Catatan Akademik");
   h = h.replace(/<link\s+([^>]*?)href="(https:\/\/fonts\.googleapis\.com\/css2?[^"]*)"([^>]*?)rel="stylesheet"([^>]*)>|<link\s+rel="stylesheet"\s+href="(https:\/\/fonts\.googleapis\.com\/css2?[^"]*)"[^>]*>/g, (m, a1, u1, a2, a3, u2) => {
     const u = u1 || u2;
     return '<link rel="stylesheet" href="' + u + '" media="print" onload="this.media=\'all\'"><noscript><link rel="stylesheet" href="' + u + '"></noscript>';

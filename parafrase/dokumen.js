@@ -226,7 +226,7 @@ module.exports = function mountDokumen({ app, express, db, root, requireAdmin })
   /* Kirim perbaikan ke WhatsApp mahasiswa: buat tautan unduh berbatas waktu, catat pesan di wa_outbox (dikirim bot dalam ~30 detik), dan beri info status. */
   db.exec("CREATE TABLE IF NOT EXISTS doc_fix_links(token TEXT PRIMARY KEY, doc_id TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)");
   const FIX_DAYS = 14;
-  const fixSite = () => (process.env.ACAD_URL || process.env.SITE_URL || "https://nextaja.com").replace(/\/+$/, "");
+  const fixSite = () => (process.env.ACAD_URL || process.env.SITE_URL || "https://catatanakademik.com").replace(/\/+$/, "");
   app.post(base + "/:id/kirim-wa", requireAdmin, (req, res) => {
     res.set("Cache-Control", "no-store");
     const r = /^[a-f0-9]{16}$/.test(req.params.id) && db.prepare("SELECT * FROM doc_library WHERE id=?").get(req.params.id);
