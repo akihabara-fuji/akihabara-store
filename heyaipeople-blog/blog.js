@@ -161,13 +161,13 @@ module.exports = function (ctx) {
   // ---------- audit SEO (standar catatanakademik, disesuaikan untuk heyaipeople) ----------
   const TITLE_SUFFIX = ' | heyaipeople';
   const FORBID = [/garansi/i, /dijamin/i, /jaminan/i, /pasti (?:laku|viral|cuan|untung)/i, /100\s?%/, /tanpa risiko/i, /stok terbatas/i, /hanya hari ini/i, /sisa \d+ (?:slot|kuota)/i, /situs resmi|website resmi|official partner/i, /lolos (?:moderasi|review) (?:pasti|dijamin)/i];
-  const INTERNAL_OK = ['/', '/blog/', '/cara-pesan.html'];
+  const INTERNAL_OK = ['/', '/blog/', '/cara-pesan.html', '/seller-tools/', '/seller-profit-intelligence/'];
   const wc = t => (String(t).match(/[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9'’\-]*/g) || []).length;
   const norm = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
   function audit(r, all) {
     const C = [], add = (id, level, ok, msg) => C.push({ id, level, ok: !!ok, msg });
     const body = String(r.body || ''), title = r.title || '', mt = r.mtitle || '', kw = norm(r.keyword), descr = r.descr || '';
-    const cut = body.search(/^##\s+Sumber\s*$/mi), main = cut >= 0 ? body.slice(0, cut) : body;
+    const cut = body.search(/^##\s+(?:Sumber|Sources)\s*$/mi), main = cut >= 0 ? body.slice(0, cut) : body;
     const words = wc(main.replace(/^#{1,6}\s+/gm, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1'));
     add('keyword', 'err', kw.length >= 3, kw ? 'Kata kunci utama terisi: "' + r.keyword + '"' : 'Isi keyword di frontmatter (kata kunci utama artikel)');
     add('kw-title', 'err', !kw || norm(title).includes(kw), 'Kata kunci harus persis ada di judul (title)');
@@ -180,7 +180,7 @@ module.exports = function (ctx) {
     const first100 = norm(main.replace(/^#{1,6}\s+.*$/gm, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`>]/g, '').split(/\s+/).slice(0, 100).join(' '));
     add('kw-100', 'err', !kw || first100.includes(kw), 'Kata kunci harus ada di 100 kata pertama isi artikel');
     add('words', 'err', words >= 600, 'Isi artikel ' + words + ' kata (minimal 600, tidak termasuk daftar Sumber)');
-    const h2 = (body.match(/^##\s+(?!Sumber\s*$).+$/gmi) || []).length, h1 = /^#\s+\S/m.test(body);
+    const h2 = (body.match(/^##\s+(?!(?:Sumber|Sources)\s*$).+$/gmi) || []).length, h1 = /^#\s+\S/m.test(body);
     add('h2', 'err', h2 >= 4 && h2 <= 8, h2 + ' subjudul H2 (harus 4–8, di luar "Sumber")');
     add('no-h1', 'err', !h1, 'Isi artikel tidak boleh memuat H1 (judul sudah dibuat otomatis)');
     add('no-rule', 'err', !/^\s*---\s*$/m.test(body) && !/^```/m.test(body), 'Tanpa pemisah --- dan tanpa blok kode di isi artikel');
@@ -210,10 +210,10 @@ module.exports = function (ctx) {
     add('cta-len', 'warn', !r.cta_t || r.cta_t.length <= 32, 'Teks tombol ajakan ringkas (maks 32 karakter)');
     // sumber & penafian
     const src = cut >= 0 ? body.slice(cut) : '', urls = (src.match(/https:\/\/[^\s)>\]]+/g) || []);
-    add('sumber', 'err', cut >= 0 && urls.length >= 1, cut >= 0 ? urls.length + ' tautan sumber' : 'Tambahkan bagian "## Sumber" berisi alamat dokumen asli');
+    add('sumber', 'err', cut >= 0 && urls.length >= 1, cut >= 0 ? urls.length + ' tautan sumber' : 'Tambahkan bagian "## Sumber" atau "## Sources" berisi alamat dokumen asli');
     add('sumber-spesifik', 'err', !urls.some(u => /^https:\/\/[^\/]+\/?$/.test(u)), 'Sumber harus halaman dokumen spesifik, bukan beranda situs');
-    const tail = src.split('\n').filter(x => x.trim() && !/^##\s+Sumber/i.test(x) && !/^\s*(?:[-*]|\d+\.)\s/.test(x)).join(' ');
-    add('disclaimer', 'err', /bukan (?:situs )?resmi|tidak berafiliasi|tidak terafiliasi/i.test(tail) && !/^\s*(?:[-*>]|\d+\.)\s.*(bukan|tidak berafiliasi)/im.test(src), 'Penafian harus ada setelah daftar Sumber sebagai paragraf biasa (bukan bullet/kutipan)');
+    const tail = src.split('\n').filter(x => x.trim() && !/^##\s+(?:Sumber|Sources)\s*$/i.test(x) && !/^\s*(?:[-*]|\d+\.)\s/.test(x)).join(' ');
+    add('disclaimer', 'err', /bukan (?:situs )?resmi|tidak berafiliasi|tidak terafiliasi|\bnot affiliated with\b/i.test(tail) && !/^\s*(?:[-*>]|\d+\.)\s.*(bukan|tidak berafiliasi|not affiliated with)/im.test(src), 'Penafian harus ada setelah daftar Sumber sebagai paragraf biasa (bukan bullet/kutipan)');
     // tag, slug, kanibal
     const tags = String(r.tags || '').split(',').map(x => x.trim()).filter(Boolean), hay = norm(title + ' ' + r.keyword + ' ' + main);
     add('tags-n', 'warn', tags.length >= 2 && tags.length <= 6, tags.length + ' tag (ideal 2–6)');
