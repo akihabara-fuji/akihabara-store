@@ -135,18 +135,45 @@ function isi(){const s=S.site,ft=s.footer;
  <div class="card p-5 mb-4"><b>Footer</b><div class="grid md:grid-cols-2 gap-3 mt-3"><div><span class="lbl">Teks hak cipta</span><input class="inp" value="${E(ft.copy)}" oninput="S.site.footer.copy=this.value;setDirty()"></div><div><span class="lbl">Catatan pemesanan</span><input class="inp" value="${E(ft.note)}" oninput="S.site.footer.note=this.value;setDirty()"></div><div><span class="lbl">Link Instagram (https://…)</span><input class="inp" value="${E(ft.ig)}" oninput="S.site.footer.ig=this.value;setDirty()"></div><div><span class="lbl">Link TikTok</span><input class="inp" value="${E(ft.tt)}" oninput="S.site.footer.tt=this.value;setDirty()"></div><div><span class="lbl">Link YouTube</span><input class="inp" value="${E(ft.yt)}" oninput="S.site.footer.yt=this.value;setDirty()"></div></div></div>${bar()}`}
 function fmv(i,d){const a=S.site.faq,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];setDirty();render()}
 let sRange=7;
-async function sta(){$('view').innerHTML=head('Pesanan & Statistik','Kunjungan dan klik "Pesan via WhatsApp" dicatat. Klik adalah niat beli, BUKAN pembayaran terkonfirmasi — ubah status manual setelah pembeli bayar.')+'<div id="vs"></div><div class="card p-4 text-sm text-zinc-500" id="ol">Memuat…</div>';
+async function sta(){$('view').innerHTML=head('Pesanan & Statistik','Klik WhatsApp mencatat minat. Tandai pesanan sebagai Dibayar setelah pembayaran dikonfirmasi.')+'<div id="vs"></div><div class="card p-4 text-sm text-zinc-500" id="ol">Memuat…</div>';
  vstats();
  try{const o=await api('/api/admin/orders'),mx=Math.max(1,...o.days.map(d=>d.n));
- $('ol').outerHTML=`<div class="card p-5"><div class="flex justify-between items-center"><b class="text-sm">Pesanan terbaru</b><a class="btn2 text-xs" href="/api/admin/orders.csv">Unduh CSV</a></div>${o.rows.length?`<div class="overflow-x-auto"><table class="w-full text-sm mt-3"><tr class="text-left text-xs text-zinc-500"><th class="py-1">Waktu</th><th>Isi keranjang</th><th>Total</th><th>Status</th></tr>${o.rows.map(r=>`<tr class="border-t"><td class="py-2 whitespace-nowrap">${new Date(r.ts).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'})}</td><td>${E(r.items.map(i=>i.title).join(', '))}</td><td class="whitespace-nowrap">${rp(r.total)}</td><td><select class="inp !w-auto !py-1" onchange="ost(${r.id},this.value)">${['Baru','Dibayar','Batal'].map(x=>`<option ${x==r.status?'selected':''}>${x}</option>`).join('')}</select></td></tr>`).join('')}</table></div>`:'<p class="text-sm text-zinc-500 mt-3">Belum ada pesanan tercatat.</p>'}</div>`}catch(e){$('ol').textContent=e.message}}
+ $('ol').outerHTML=`<div class="card p-5"><div class="flex justify-between items-center"><b class="text-sm">Pesanan terbaru</b><a class="btn2 text-xs" href="/api/admin/orders.csv">Unduh CSV</a></div>${o.rows.length?`<div class="overflow-x-auto"><table class="w-full text-sm mt-3"><tr class="text-left text-xs text-zinc-500"><th class="py-1">Waktu (WIB)</th><th>Isi keranjang</th><th>Total</th><th>Status</th></tr>${o.rows.map(r=>`<tr class="border-t"><td class="py-2 whitespace-nowrap">${new Date(r.ts).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Jakarta'})}</td><td>${E(r.items.map(i=>i.title).join(', '))}</td><td class="whitespace-nowrap">${rp(r.total)}</td><td><select class="inp !w-auto !py-1" onchange="ost(${r.id},this.value,this)">${['Baru','Dibayar','Batal'].map(x=>`<option ${x==r.status?'selected':''}>${x}</option>`).join('')}</select></td></tr>`).join('')}</table></div>`:'<p class="text-sm text-zinc-500 mt-3">Belum ada pesanan tercatat.</p>'}</div>`}catch(e){$('ol').textContent=e.message}}
+function paidSummary(o) {
+  if (!Number.isSafeInteger(o.paidOrders) || !Number.isSafeInteger(o.paidValue)) {
+    return '<p class="text-sm mb-4">Ringkasan pembayaran belum tersedia.</p>';
+  }
+  const ratio = o.clicks ? (100 * o.paidOrders / o.clicks).toFixed(1).replace('.', ',') + '%' : '—';
+  return `<div class="card p-5 mb-4">
+    <div class="grid gap-4 md:grid-cols-3">
+      <div><div class="text-xs text-zinc-500">Pesanan berstatus Dibayar</div><b class="text-xl">${o.paidOrders}</b></div>
+      <div><div class="text-xs text-zinc-500">Nilai pesanan berstatus Dibayar</div><b class="text-xl">${rp(o.paidValue)}</b></div>
+      <div><div class="text-xs text-zinc-500">Dibayar per klik pesan</div><b class="text-xl">${ratio}</b></div>
+    </div>
+    <p class="text-xs text-zinc-600 mt-3">Periode mengikuti tanggal klik WhatsApp (WIB). Jumlah dan nilai memakai status manual terbaru dari maksimal 2.000 catatan klik yang tersimpan. Klik berulang bisa terhitung lebih dari sekali. Tanggal dana masuk dan potongan biaya tidak tercatat di sini.</p>
+  </div>`;
+}
 async function vstats(r){if(r)sRange=r;try{const o=await api('/api/admin/stats?range='+sRange),mx=Math.max(1,...o.perDay.map(d=>d.u)),mo=Math.max(1,...o.perDay.map(d=>d.o)),ms=Math.max(1,...o.src.map(x=>x.n)),mp=Math.max(1,...o.prod.map(x=>x.n));
  const tot=o.src.reduce((a,x)=>a+x.n,0)||1;
  $('vs').innerHTML=`<div class="flex gap-2 mb-3 text-xs">${[[1,'Hari ini'],[7,'7 hari'],[30,'30 hari']].map(x=>`<button class="px-3 py-1 rounded-full border ${x[0]==o.range?'bg-black text-white':''}" onclick="vstats(${x[0]})">${x[1]}</button>`).join('')}</div>
- <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">${[['Pengunjung unik',o.uniq],['Total kunjungan',o.pv],['Klik pesan',o.clicks],['Konversi (klik/pengunjung)',String(o.conv).replace('.',',')+'%']].map(x=>`<div class="card p-4"><div class="text-xs text-zinc-500">${x[0]}</div><div class="hd text-xl font-extrabold">${x[1]}</div></div>`).join('')}</div>
+ <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">${[['Total pengunjung unik harian',o.uniq],['Total kunjungan',o.pv],['Klik pesan',o.clicks],['Klik per 100 pengunjung harian',o.uniq ? String(o.conv).replace('.',',') : '—']].map(x=>`<div class="card p-4"><div class="text-xs text-zinc-500">${x[0]}</div><div class="hd text-xl font-extrabold">${x[1]}</div></div>`).join('')}</div>
+ ${paidSummary(o)}
  <div class="card p-5 mb-4"><b class="text-sm">Pengunjung vs klik pesan per hari</b><div class="flex items-end gap-1 h-32 mt-3">${o.perDay.map(d=>`<div class="flex-1 flex items-end gap-px h-full" title="${d.d}: ${d.u} pengunjung, ${d.o} klik"><div class="flex-1 rounded-t" style="height:${Math.round(d.u/mx*95)+1}%;background:#d4d4d8"></div><div class="flex-1 rounded-t" style="height:${Math.round(d.o/mo*95)+1}%;background:#FF4D1C"></div></div>`).join('')}</div><div class="flex gap-1 text-[9px] text-zinc-400 mt-1">${o.perDay.map(d=>`<span class="flex-1 text-center">${o.perDay.length>10?d.d.slice(8):d.d.slice(5)}</span>`).join('')}</div><div class="text-[11px] text-zinc-500 mt-2"><span style="color:#a1a1aa">■</span> pengunjung &nbsp; <span style="color:#FF4D1C">■</span> klik pesan</div></div>
  <div class="grid md:grid-cols-2 gap-4 mb-4"><div class="card p-5"><b class="text-sm">Produk paling sering dimasukkan keranjang</b>${o.prod.length?o.prod.map(r=>`<div class="mt-3 text-sm"><div class="flex justify-between"><span>${E(r.name)}</span><span class="text-zinc-500">${r.n}</span></div><div class="h-1.5 bg-zinc-100 rounded"><div class="h-1.5 rounded" style="width:${Math.round(r.n/mp*100)}%;background:#FF4D1C"></div></div></div>`).join(''):'<p class="text-sm text-zinc-500 mt-3">Belum ada data.</p>'}</div>
  <div class="card p-5"><b class="text-sm">Asal pengunjung</b>${o.src.length?o.src.map(r=>`<div class="mt-3 text-sm"><div class="flex justify-between"><span>${E(r.src)}</span><span class="text-zinc-500">${Math.round(r.n/tot*100)}%</span></div><div class="h-1.5 bg-zinc-100 rounded"><div class="h-1.5 rounded bg-black" style="width:${Math.round(r.n/tot*100)}%"></div></div></div>`).join(''):'<p class="text-sm text-zinc-500 mt-3">Belum ada data.</p>'}<p class="text-[11px] text-zinc-400 mt-3">Tanpa cookie pelacak, tanpa data pribadi. Pengunjung unik dihitung per hari dari kode acak yang tidak bisa dilacak balik. Kunjungan admin tidak dihitung. Tips: tambahkan ?src=ig di link bio Instagram agar asalnya akurat.</p></div></div>`}catch(e){$('vs').innerHTML='<div class="card p-4 text-sm text-red-600">'+E(e.message)+'</div>'}}
-async function ost(id,status){try{await api('/api/admin/order-status','POST',{id,status});toast('Status diubah ✓')}catch(e){toast(e.message)}}
+async function ost(id, status, select) {
+  select.disabled = true;
+  try {
+    await api('/api/admin/order-status', 'POST', { id, status });
+    for (const opt of select.options) opt.defaultSelected = opt.value === status;
+    toast('Status diubah ✓');
+    if ($('vs')) await vstats();
+  } catch (e) {
+    const previous = Array.from(select.options).find(opt => opt.defaultSelected);
+    if (previous) select.value = previous.value;
+    toast(e.message);
+  } finally { select.disabled = false; }
+}
 async function bk(){$('view').innerHTML=head('Backup Otomatis','Database dan foto dicadangkan otomatis tiap malam (sekitar 03:00 WIB), disimpan 14 hari terakhir.')+'<div class="card p-4 text-sm text-zinc-500" id="bl">Memuat…</div>';
  try{bkl(await api('/api/admin/backups'))}catch(e){$('bl').textContent=e.message}}
 function bkl(l){const last=l.find(x=>x.name.startsWith('hp-'));$('bl').outerHTML=`<div id="bl"><div class="card p-5 mb-4"><b>${last?'Backup terakhir: '+E(last.name.replace(/^hp-/,'').replace('.db','')):'Belum ada backup'}</b><div class="mt-3"><button class="btn2" onclick="bnow(this)">Cadangkan sekarang</button></div></div><div class="card p-5"><b class="text-sm">File backup (.db = data, .tgz = foto)</b>${l.map(x=>`<div class="flex justify-between border-t mt-2 pt-2 text-sm"><span>${E(x.name)} · ${(x.size/1048576).toFixed(2)} MB</span><a class="text-orange-600" href="/api/admin/backup?f=${encodeURIComponent(x.name)}">Unduh</a></div>`).join('')||'<p class="text-sm text-zinc-500 mt-2">Kosong.</p>'}</div></div>`}
