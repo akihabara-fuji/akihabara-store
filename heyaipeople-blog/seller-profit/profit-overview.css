@@ -1,0 +1,62 @@
+/* The dashboard supplies four fixed tracks inline. Long category names otherwise
+   set the minimum width of the entire page. Let each track size to its space. */
+#content #calcForm,
+#content #calcOut > .grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  min-width: 0;
+  max-width: 100%;
+}
+#content #calcForm { scroll-margin-top: 6rem; }
+#calcForm > *, #calcForm label, #calcForm input, #calcForm select,
+#calcOut, #calcOut .grid > *, #calcOut .kpi-value, #calcError {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+#calcForm input, #calcForm select {
+  width: 100%;
+  min-height: 44px;
+  text-overflow: ellipsis;
+}
+#calcOut .kpi-value { white-space: normal; }
+#content .profit-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  margin-bottom: 1rem;
+}
+.profit-start button {
+  background: #163d32;
+  color: #fff;
+  border: 1px solid #6db79c;
+  font: inherit;
+  font-weight: 700;
+  border-radius: .7rem;
+  padding: .65rem 1rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.profit-start button:hover { background: #215844; }
+.profit-start button:focus-visible { outline: 3px solid currentColor; outline-offset: -5px; }
+.profit-start span, .profit-decision {
+  font-size: .9375rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.profit-decision { margin: 1rem 0 0; padding-left: .8rem; border-left: 3px solid #419876; }
+.profit-decision[hidden] { display: none; }
+@media (max-width: 1100px) {
+  #content #calcForm, #content #calcOut > .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 640px) {
+  #content #calcForm, #content #calcOut > .grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  #calcForm input, #calcForm select { font-size: 16px; }
+  .profit-start button { width: 100%; }
+}
