@@ -199,6 +199,27 @@ function classifySrc(ref, src) {
   if (h.includes('heyaipeople.site') || h.includes('whatsapp') || h.includes('wa.me')) return 'Langsung / WhatsApp';
   return 'Lainnya';
 }
+// Group by recorded WhatsApp click date in WIB. The current manual status
+// is not a payment timestamp and the stored total is not a bank settlement.
+function summarizeOrderClicks(rows, dates) {
+  const days = dates.map(d => ({ d, o: 0 }));
+  const byDate = new Map(days.map(day => [day.d, day]));
+  let clicks = 0, paidOrders = 0, paidValue = 0;
+  for (const row of rows) {
+    const time = Date.parse(row.ts);
+    if (!Number.isFinite(time)) continue;
+    const day = byDate.get(new Date(time + 7 * 3600e3).toISOString().slice(0, 10));
+    if (!day) continue;
+    day.o++;
+    clicks++;
+    if (row.status === 'Dibayar') {
+      paidOrders++;
+      paidValue += row.total;
+    }
+  }
+  return { days, clicks, paidOrders, paidValue };
+}
+
 http.createServer(async (req, res) => {
   try {
     const u = new URL(req.url, 'http://x'), p = u.pathname;
@@ -269,13 +290,13 @@ http.createServer(async (req, res) => {
       for (let i = Math.max(rg, 7) - 1; i >= 0; i--) days.push(new Date(now + 7 * 3600e3 - i * 86400e3).toISOString().slice(0, 10));
       const from = days[days.length - rg];
       const vrows = db.prepare('SELECT day,COUNT(*) u,SUM(pv) pv FROM visits WHERE day>=? GROUP BY day').all(from);
-      const orows = db.prepare('SELECT ts FROM orders').all().map(r => new Date(new Date(r.ts).getTime() + 7 * 3600e3).toISOString().slice(0, 10)).filter(d => d >= from);
-      const perDay = days.filter(d => d >= from).map(d => ({ d, u: (vrows.find(x => x.day === d) || {}).u || 0, o: orows.filter(x => x === d).length }));
-      const uniq = perDay.reduce((a, x) => a + x.u, 0), pv = vrows.reduce((a, x) => a + (x.pv || 0), 0), clicks = orows.length;
+      const orderStats = summarizeOrderClicks(db.prepare('SELECT ts,status,total FROM orders').all(), days.slice(-rg));
+      const perDay = orderStats.days.map(({ d, o }) => ({ d, u: (vrows.find(x => x.day === d) || {}).u || 0, o }));
+      const uniq = perDay.reduce((a, x) => a + x.u, 0), pv = vrows.reduce((a, x) => a + (x.pv || 0), 0), clicks = orderStats.clicks;
       const src = db.prepare('SELECT src,COUNT(*) n FROM visits WHERE day>=? GROUP BY src ORDER BY n DESC').all(from);
       const prod = db.prepare('SELECT pid,SUM(n) n FROM pviews WHERE day>=? GROUP BY pid ORDER BY n DESC LIMIT 5').all(from);
       const st = getState(), nm = {}; st.products.forEach(x => { nm[x.id] = x.title; }); (st.site.bundles || []).forEach(x => { nm[x.id] = x.cartName; });
-      return send(res, 200, { range: rg, uniq, pv, clicks, conv: uniq ? Math.round(clicks / uniq * 1000) / 10 : 0, perDay, src, prod: prod.map(x => ({ name: nm[x.pid] || x.pid, n: x.n })) });
+      return send(res, 200, { range: rg, uniq, pv, clicks, paidOrders: orderStats.paidOrders, paidValue: orderStats.paidValue, conv: uniq ? Math.round(clicks / uniq * 1000) / 10 : 0, perDay, src, prod: prod.map(x => ({ name: nm[x.pid] || x.pid, n: x.n })) });
     }
     if (p === '/api/admin/orders' && req.method === 'GET') {
       const rows = db.prepare('SELECT id,ts,items,total,status FROM orders ORDER BY id DESC LIMIT 200').all().map(r => ({ id: r.id, ts: r.ts, items: JSON.parse(r.items), total: r.total, status: r.status }));
