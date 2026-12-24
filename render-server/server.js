@@ -11,7 +11,12 @@ const OUT=process.env.OUT_DIR||'/var/www/heyaipeople/studio/out'
 const PAGE=process.env.PAGE_URL||'https://heyaipeople.site/studio/'
 const CHROME=process.env.CHROME_PATH||'/usr/bin/chromium'
 const MAX_JOBS=200, KEEP_MS=6*60*60*1000   // bersihkan hasil setelah 6 jam
-const LIMITS={sec:20,photos:8,texts:8,fps:30,w:720,h:1280}
+const LIMITS={sec:20,photos:8,texts:8}
+const PRESETS={
+ // 1080p 30fps: resolusi naik (itu yang kelihatan), beban tetap wajar.
+ hd:{w:1080,h:1920,fps:30,crf:18,preset:'veryfast',q:0.92},
+ sd:{w:720,h:1280,fps:30,crf:20,preset:'veryfast',q:0.9}
+}
 
 fs.mkdirSync(OUT,{recursive:true})
 const app=express()
@@ -38,6 +43,7 @@ function validate(b){
  if(b.texts.some(t=>typeof t!=='string'||t.length>40))return 'teks terlalu panjang'
  if(!Number.isInteger(b.pal)||b.pal<0||b.pal>9)return 'palette tidak sah'
  if(b.crops&&(!Array.isArray(b.crops)||b.crops.length>LIMITS.photos))return 'crops tidak sah'
+ if(b.quality&&!PRESETS[b.quality])return 'quality tidak sah'
  if(b.photos){
   if(!Array.isArray(b.photos)||b.photos.length>LIMITS.photos)return 'photos tidak sah'
   for(const p of b.photos){
@@ -54,43 +60,49 @@ function validate(b){
 async function run(id,body){
  const job=jobs.get(id)
  job.state='running'
- const sec=+body.sec||12, fps=LIMITS.fps, total=Math.round(sec*fps)
+ const P=PRESETS[body.quality]||PRESETS.hd
+ const sec=+body.sec||12, fps=P.fps, total=Math.round(sec*fps)
  const file=path.join(OUT,id+'.mp4')
  let browser,ff
  try{
   browser=await puppeteer.launch({executablePath:CHROME,headless:'new',
    args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--force-device-scale-factor=1']})
   const page=await browser.newPage()
-  await page.setViewport({width:LIMITS.w,height:LIMITS.h})
+  await page.setViewport({width:360,height:640})
   await page.goto(PAGE,{waitUntil:'networkidle2',timeout:45000})
-  // siapkan kanvas luar layar yang memakai render.js milik halaman
-  await page.evaluate(async (b)=>{
-   const cv=document.createElement('canvas');cv.width=720;cv.height=1280;cv.id='__r'
-   document.body.appendChild(cv)
+  await page.evaluate(async (b,P)=>{
+   const cv=document.createElement('canvas');cv.width=P.w;cv.height=P.h
+   cv.style.display='none';document.body.appendChild(cv)
+   const ctx=cv.getContext('2d',{alpha:false})
    window.__imgs=[]
    if(b.photos)for(let i=0;i<b.photos.length;i++){
     if(!b.photos[i]){window.__imgs[i]=null;continue}
     window.__imgs[i]=await new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=b.photos[i]})
    }
-   window.__draw=t=>drawFrame(b.slug,cv.getContext('2d'),t,b.texts,PALETTES[b.pal]||PALETTES[0],window.__imgs,b.crops||[])
-  },body)
+   const k=P.w/720   // render.js memakai koordinat 720x1280
+   window.__frame=(t,q)=>{
+    ctx.setTransform(k,0,0,k,0,0)
+    drawFrame(b.slug,ctx,t,b.texts,PALETTES[b.pal]||PALETTES[0],window.__imgs,b.crops||[])
+    ctx.setTransform(1,0,0,1,0,0)
+    return cv.toDataURL('image/jpeg',q)
+   }
+  },body,P)
   ff=spawn('ffmpeg',['-y','-f','image2pipe','-framerate',String(fps),'-i','-',
-   '-c:v','libx264','-pix_fmt','yuv420p','-preset','veryfast','-crf','20',
-   '-movflags','+faststart','-r',String(fps),file],{stdio:['pipe','ignore','pipe']})
+   '-c:v','libx264','-pix_fmt','yuv420p','-preset',P.preset,'-crf',String(P.crf),
+   '-profile:v','high','-level','4.2','-movflags','+faststart','-r',String(fps),file],
+   {stdio:['pipe','ignore','pipe']})
   let fferr='';ff.stderr.on('data',d=>{fferr=(fferr+d).slice(-2000)})
   const closed=new Promise((res,rej)=>{ff.on('close',c=>c===0?res():rej(new Error('ffmpeg keluar '+c+': '+fferr)))})
-  const el=await page.$('#__r')
   for(let i=0;i<total;i++){
-   const t=i/fps
-   await page.evaluate(t=>window.__draw(t),t)
-   const buf=await el.screenshot({type:'png'})
+   const url=await page.evaluate((t,q)=>window.__frame(t,q), i/fps, P.q)
+   const buf=Buffer.from(url.slice(url.indexOf(',')+1),'base64')
    if(!ff.stdin.write(buf))await new Promise(r=>ff.stdin.once('drain',r))
    job.progress=Math.round((i+1)/total*100)
   }
   ff.stdin.end()
   await closed
-  const size=fs.statSync(file).size
-  job.state='done';job.url='/studio/out/'+id+'.mp4';job.bytes=size;job.frames=total
+  job.state='done';job.url='/studio/out/'+id+'.mp4';job.bytes=fs.statSync(file).size
+  job.frames=total;job.w=P.w;job.h=P.h;job.fps=fps
  }catch(e){
   job.state='error';job.error=String(e.message||e).slice(0,300)
   try{ff&&ff.kill('SIGKILL')}catch{}
@@ -117,7 +129,7 @@ app.post('/render',(req,res)=>{
 app.get('/job/:id',(req,res)=>{
  const j=jobs.get(req.params.id)
  if(!j)return res.status(404).json({error:'job tidak ditemukan'})
- res.json({state:j.state,progress:j.progress,url:j.url,bytes:j.bytes,frames:j.frames,error:j.error})
+ res.json({state:j.state,progress:j.progress,url:j.url,bytes:j.bytes,frames:j.frames,w:j.w,h:j.h,fps:j.fps,error:j.error})
 })
 app.get('/health',(req,res)=>res.json({ok:true,queue:queue.length,running,jobs:jobs.size}))
 app.listen(PORT,'127.0.0.1',()=>console.log('hey-render di 127.0.0.1:'+PORT))
