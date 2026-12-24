@@ -101,7 +101,7 @@ details{border-bottom:1px solid var(--line);padding:20px 0}summary{cursor:pointe
 <div class="product">
  <div class="preview"><canvas width="720" height="1280" id="efilm" aria-label="Your edit"></canvas>
  <div class="rail"><button id="erun">Play</button><input type="range" min="0" max="12" step=".01" value="0" id="eseek" aria-label="Timeline"><output id="eclock"></output></div>
- <p class="fine" id="emode">Preview is a draft. Server render is 1080 × 1920.</p></div>
+ <p class="fine" id="emode">Preview is a draft. Server render runs on our machine, not your browser.</p></div>
  <div><small id="ekicker"></small><h1 id="etitle"></h1>
  <div class="tabs" id="tabs"></div>
  <div id="panePhotos" class="pane"></div>
@@ -429,9 +429,16 @@ function outPane(p,st){
  sel.value=st.pal
  sel.onchange=()=>{st.pal=+sel.value;draw(sec);thumbs(p,st);$('output').textContent=''}
  lab.append(sel)
+ const q=document.createElement('label');q.textContent='Render size'
+ const qs=document.createElement('select')
+ ;[['sd','720 × 1280 — about 1 minute'],['hd','1080 × 1920 — about 8 minutes']].forEach(([v,t])=>{
+  const o=document.createElement('option');o.value=v;o.textContent=t;qs.append(o)})
+ qs.value=st.hd?'hd':'sd'
+ qs.onchange=()=>{st.hd=qs.value==='hd'}
+ q.append(qs)
  const spec=document.createElement('div');spec.className='spec'
- spec.textContent=p.w+' × '+p.h+' · '+p.fps+' fps target · '+p.sec+' seconds'
- w.append(lab,spec)
+ spec.textContent=p.sec+' seconds · 9:16 vertical · 30 fps'
+ w.append(lab,q,spec)
 }
 
 /* ---------- export ---------- */
@@ -509,11 +516,11 @@ async function serverRender(){
  out.textContent='Preparing…'
  try{
   const photos=p.photos?Array.from({length:p.photos},(_,i)=>st.imgs[i]?toDataURL(st.imgs[i]):null):[]
-  const body={slug:p.slug,texts:st.texts,pal:st.pal,crops:st.crops,photos,sec:p.sec,quality:'hd'}
+  const body={slug:p.slug,texts:st.texts,pal:st.pal,crops:st.crops,photos,sec:p.sec,quality:(st.hd?'hd':'sd')}
   const res=await fetch('/studio/api/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
   if(!res.ok){const e=await res.json().catch(()=>({}));throw Error(e.error||('HTTP '+res.status))}
   const {id}=await res.json()
-  out.textContent='Rendering 1080 × 1920 on the server…'
+  out.textContent='Rendering on the server…'
   for(let i=0;i<200;i++){
    await new Promise(r=>setTimeout(r,3000))
    const j=await fetch('/studio/api/job/'+id).then(r=>r.json())
