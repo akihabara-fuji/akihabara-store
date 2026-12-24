@@ -30,6 +30,13 @@ details{border-bottom:1px solid var(--line);padding:20px 0}summary{cursor:pointe
 #chapters button{display:grid;gap:2px;text-align:left}
 #chapters strong{font-size:14px}#chapters span{font-size:12px;color:#5b6176;font-weight:400}
 @media(max-width:740px){.cards{grid-template-columns:1fr}.card{grid-template-columns:110px 1fr;gap:14px}.thumb{width:110px}.slots{grid-template-columns:repeat(2,1fr)}}
+
+.preview{padding:14px;background:#eef1fb}
+.preview canvas{width:min(100%,46vh);box-shadow:0 10px 30px rgba(16,18,26,.18)}
+.preview .fine{margin:10px 0 0;overflow-wrap:anywhere}
+.rail{margin-top:14px}
+#emode{color:#4b5268}
+@media(max-width:740px){.preview canvas{width:min(92%,40vh)}}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="logoMark" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#193fff"/><path d="M26 20.5c0-2 2.2-3.2 3.9-2.2l15.4 9.1c1.7 1 1.7 3.5 0 4.5l-15.4 9.1c-1.7 1-3.9-.2-3.9-2.2z" fill="#fff9ec"/><path d="M18.5 40.5c3.4 4.4 3.4 4.4 0 8.8-4.1-4.4-4.1-4.4 0-8.8z" fill="#ffdb48"/></symbol><symbol id="heroArt" viewBox="0 0 560 440">
 <ellipse cx="300" cy="402" rx="214" ry="20" fill="#193fff" opacity=".10"/>
@@ -151,6 +158,32 @@ const PALETTES=[['Studio blue','#193fff','#fff9ec','#ffdb48','#0d1536'],['Cherry
 
 // Mesin gambar. Dipakai preview dan ekspor dengan props yang sama.
 const E=Motion.cubicBezier(.16,1,.3,1)
+
+// Gambar contoh bawaan: dibuat sendiri lewat kode, bukan foto orang.
+// Supaya preview langsung terlihat seperti video jadi sebelum user upload.
+const DEMO=[]
+function demoPhoto(i){
+ if(DEMO[i])return DEMO[i]
+ const w=900,h=1200,c=document.createElement('canvas');c.width=w;c.height=h
+ const x=c.getContext('2d')
+ const sets=[['#1b2a6b','#4f6ef7','#ffd34d'],['#6b1b33','#f7577a','#ffd9c7'],['#13463c','#2fa98c','#d9f28a'],
+             ['#5a3a12','#e2922b','#ffe6b8'],['#2a1b5a','#8e6bf7','#ffd9f2'],['#143047','#2b8fe2','#bdf0ff']]
+ const [a,b,accent]=sets[i%sets.length]
+ const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,a);g.addColorStop(1,b)
+ x.fillStyle=g;x.fillRect(0,0,w,h)
+ // bentuk sederhana supaya tiap contoh beda
+ x.globalAlpha=.5
+ for(let k=0;k<5;k++){
+  x.beginPath()
+  const cx=w*(.2+.6*((i*7+k*3)%10)/10), cy=h*(.15+.7*((i*5+k*4)%10)/10), rr=90+((i+k)%4)*70
+  x.arc(cx,cy,rr,0,7);x.fillStyle=k%2?accent:'#ffffff';x.fill()
+ }
+ x.globalAlpha=1
+ x.strokeStyle=accent;x.lineWidth=14
+ x.beginPath();x.moveTo(0,h*.72);x.lineTo(w,h*.56);x.stroke()
+ DEMO[i]=c
+ return c
+}
 const CROPS={top:0,'upper':.25,center:.5,'lower':.75,bottom:1}
 function fill(c,col,x,y,w,h){c.fillStyle=col;c.fillRect(x,y,w,h)}
 function type(c,s,y,col,max,size,font){c.font='1000 '+size+'px Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=col;c.fillText(s,360,y,max)}
@@ -172,7 +205,7 @@ function drawPhotoPop(c,t,txt,pal,imgs,crops){
  const s=Math.min(5,Math.floor(t/2)),p=(t-2*s)/2,e=E(Math.min(1,p*3.5)),out=Math.max(0,(p-.86)/.14)**2
  const [,blue,paper,gold,ink]=pal,v=(txt[s]||'').toUpperCase()
  const bg=[ink,paper,blue,paper,ink,gold]
- const P=i=>imgs[i], CR=i=>crops[i]||'center'
+ const P=i=>imgs[i]||(typeof document!=='undefined'?demoPhoto(i):null), CR=i=>crops[i]||'center'
  c.save();fill(c,bg[s],0,0,720,1280)
  if(s===0){
   c.save();c.translate(0,(1-e)*120);photo(c,P(0),0,0,720,1280,CR(0));c.restore()
