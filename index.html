@@ -108,7 +108,7 @@ details{border-bottom:1px solid var(--line);padding:20px 0}summary{cursor:pointe
  <div id="paneText" class="pane" hidden></div>
  <div id="paneAudio" class="pane" hidden></div>
  <div id="paneOut" class="pane" hidden></div>
- <div class="actions"><button class="pill" id="exportBtn">Export video ↓</button><button class="link" id="save">Save draft</button><button class="link" id="resetEx">Reset example</button></div>
+ <div class="actions"><button class="pill" id="exportBtn">Render video ↓</button><button class="link" id="exportLocal">Quick export in browser</button><button class="link" id="save">Save draft</button><button class="link" id="resetEx">Reset example</button></div>
  <div role="status" id="output"></div>
  <p class="fine">Drafts stay on this device. Export runs for 12 seconds — keep this tab in front.</p>
  </div></div></section>
@@ -490,6 +490,52 @@ function exportVideo(){
  }catch(e){done();$('output').textContent='Export is not available in this browser. Try Chrome or Edge on a computer.'}
 }
 
+
+/* ---------- render di server ---------- */
+function toDataURL(img,max=1280){
+ const s=Math.min(1,max/Math.max(img.width,img.height))
+ const c=document.createElement('canvas')
+ c.width=Math.round(img.width*s);c.height=Math.round(img.height*s)
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height)
+ return c.toDataURL('image/jpeg',0.85)
+}
+async function serverRender(){
+ if(busy||!cur)return
+ const p=cur,st=state(p)
+ stop()
+ const out=$('output')
+ const lock=b=>{busy=b;$('exportBtn').disabled=b;$('exportLocal').disabled=b}
+ lock(true)
+ out.textContent='Preparing…'
+ try{
+  const photos=p.photos?Array.from({length:p.photos},(_,i)=>st.imgs[i]?toDataURL(st.imgs[i]):null):[]
+  const body={slug:p.slug,texts:st.texts,pal:st.pal,crops:st.crops,photos,sec:p.sec}
+  const res=await fetch('/studio/api/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  if(!res.ok){const e=await res.json().catch(()=>({}));throw Error(e.error||('HTTP '+res.status))}
+  const {id}=await res.json()
+  out.textContent='Rendering on the server…'
+  for(let i=0;i<200;i++){
+   await new Promise(r=>setTimeout(r,3000))
+   const j=await fetch('/studio/api/job/'+id).then(r=>r.json())
+   if(j.state==='running')out.textContent='Rendering on the server… '+(j.progress||0)+'%'
+   if(j.state==='error')throw Error(j.error||'render failed')
+   if(j.state==='done'){
+    const a=document.createElement('a')
+    a.href=j.url;a.download=p.slug+'.mp4'
+    a.textContent='Download '+p.slug+'.mp4 ↓'
+    const note=document.createElement('p');note.className='fine'
+    note.textContent=j.frames+' frames · '+p.w+' × '+p.h+' · '+Math.round((j.bytes||0)/1024)+' KB'+(st.audio?' · silent (server render has no audio yet)':'')
+    out.replaceChildren(a,note)
+    lock(false);return
+   }
+  }
+  throw Error('timeout')
+ }catch(e){
+  out.textContent='Server render unavailable ('+String(e.message||e).slice(0,80)+'). Try "Quick export in browser".'
+  lock(false)
+ }
+}
+
 /* ---------- tools ---------- */
 const fields=['Selling price','Product cost','Shipping cost','Discount %','Platform fee %','Affiliate %']
 function compute(v){const [price,cost,shipping,discount,fee,comm]=v
@@ -533,7 +579,8 @@ function route(){
 $('run').onclick=play;$('erun').onclick=play
 $('seek').oninput=()=>{stop();draw(+$('seek').value)}
 $('eseek').oninput=()=>{stop();draw(+$('eseek').value)}
-$('exportBtn').onclick=exportVideo
+$('exportBtn').onclick=serverRender
+$('exportLocal').onclick=exportVideo
 $('save').onclick=()=>{if(!cur)return;const st=state(cur)
  try{localStorage.setItem('hey:'+cur.slug,JSON.stringify({texts:st.texts,pal:st.pal,crops:st.crops}));$('output').textContent='Draft saved on this device.'}
  catch{$('output').textContent='Storage is unavailable here.'}}
