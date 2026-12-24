@@ -422,7 +422,11 @@ function thumbs(p,st){
   const i=+cv.dataset.i,x=cv.getContext('2d')
   x.fillStyle='#eceef6';x.fillRect(0,0,160,200)
   if(st.imgs[i])photo(x,st.imgs[i],0,0,160,200,st.crops[i])
-  else{x.fillStyle='#8b93ad';x.font='600 14px Arial';x.textAlign='center';x.fillText('Photo '+(i+1),80,104)}})
+  else{
+   photo(x,demoPhoto(i),0,0,160,200,st.crops[i])
+   x.fillStyle='rgba(13,21,54,.55)';x.fillRect(0,164,160,36)
+   x.fillStyle='#fff';x.font='700 13px Arial';x.textAlign='center';x.fillText('Sample '+(i+1),80,187)
+  }})
 }
 function textPane(p,st){
  const w=$('paneText');w.replaceChildren()
