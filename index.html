@@ -101,7 +101,7 @@ details{border-bottom:1px solid var(--line);padding:20px 0}summary{cursor:pointe
 <div class="product">
  <div class="preview"><canvas width="720" height="1280" id="efilm" aria-label="Your edit"></canvas>
  <div class="rail"><button id="erun">Play</button><input type="range" min="0" max="12" step=".01" value="0" id="eseek" aria-label="Timeline"><output id="eclock"></output></div>
- <p class="fine" id="emode">Preview shows your edit.</p></div>
+ <p class="fine" id="emode">Preview is a draft. Server render is 1080 × 1920.</p></div>
  <div><small id="ekicker"></small><h1 id="etitle"></h1>
  <div class="tabs" id="tabs"></div>
  <div id="panePhotos" class="pane"></div>
@@ -509,11 +509,11 @@ async function serverRender(){
  out.textContent='Preparing…'
  try{
   const photos=p.photos?Array.from({length:p.photos},(_,i)=>st.imgs[i]?toDataURL(st.imgs[i]):null):[]
-  const body={slug:p.slug,texts:st.texts,pal:st.pal,crops:st.crops,photos,sec:p.sec}
+  const body={slug:p.slug,texts:st.texts,pal:st.pal,crops:st.crops,photos,sec:p.sec,quality:'hd'}
   const res=await fetch('/studio/api/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
   if(!res.ok){const e=await res.json().catch(()=>({}));throw Error(e.error||('HTTP '+res.status))}
   const {id}=await res.json()
-  out.textContent='Rendering on the server…'
+  out.textContent='Rendering 1080 × 1920 on the server…'
   for(let i=0;i<200;i++){
    await new Promise(r=>setTimeout(r,3000))
    const j=await fetch('/studio/api/job/'+id).then(r=>r.json())
@@ -524,7 +524,7 @@ async function serverRender(){
     a.href=j.url;a.download=p.slug+'.mp4'
     a.textContent='Download '+p.slug+'.mp4 ↓'
     const note=document.createElement('p');note.className='fine'
-    note.textContent=j.frames+' frames · '+p.w+' × '+p.h+' · '+Math.round((j.bytes||0)/1024)+' KB'+(st.audio?' · silent (server render has no audio yet)':'')
+    note.textContent=j.frames+' frames · '+(j.w||p.w)+' × '+(j.h||p.h)+' · '+(j.fps||30)+' fps · '+Math.round((j.bytes||0)/1024)+' KB'+(st.audio?' · silent (server render has no audio yet)':'')
     out.replaceChildren(a,note)
     lock(false);return
    }
